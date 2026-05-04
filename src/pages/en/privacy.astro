@@ -1,0 +1,123 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Privacy — Fdo.";
+const description =
+  "Fdo. is a static page. Your PDFs are not uploaded to any server, no third-party analytics is used and nothing is stored unless you ask for it.";
+
+const lastUpdate = "April 27, 2026";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/privacidad", en: "/en/privacy" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Privacy", url: "/en/privacy" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Privacy</span>
+  </nav>
+
+  <span class="kicker">Privacy</span>
+  <h1>What this page knows about you.</h1>
+  <p class="lead">
+    Short version: Fdo. does not send your files anywhere, does not run analytics, does not
+    embed anything from third parties and requires no sign-up. This page explains exactly
+    what gets processed, where and why.
+  </p>
+  <p class="note">Last reviewed: {lastUpdate}.</p>
+
+  <section class="section">
+    <h2>What Fdo. does with your PDFs</h2>
+    <p>
+      When you drag a PDF in, the file is loaded into the browser's memory. It is processed
+      there — the signature is inserted using libraries that run on your machine — and the
+      result is saved to your disk when you click download. The file never leaves the browser.
+    </p>
+    <p>
+      When you close the tab, everything in memory is released. There is no database, no
+      cloud storage, no server-side cache.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>What is stored in the browser</h2>
+    <p>
+      By default, nothing. If you turn on "remember my signature" for future sessions, the
+      signature image is stored only in your browser's local storage (<code>localStorage</code>).
+      That is not sent anywhere: it lives in your browser and only you can clear it (from the
+      app itself or by clearing site data).
+    </p>
+    <dl class="detail">
+      <dt>localStorage</dt>
+      <dd>Signature image, if you choose to remember it. Up to a few MB.</dd>
+      <dt>Cookies</dt>
+      <dd>None.</dd>
+      <dt>sessionStorage</dt>
+      <dd>None.</dd>
+    </dl>
+  </section>
+
+  <section class="section">
+    <h2>What the server sees</h2>
+    <p>
+      The server only serves static files: the HTML for each page and the JavaScript for the
+      app. There is no endpoint to send anything to. Standard web server logs
+      (<em>IP, user-agent, requested path, HTTP status code</em>) do exist — that is
+      unavoidable when a browser requests a page — and are kept according to the hosting
+      provider's policy for as long as it takes to detect abuse. They are not joined with
+      anything else, there is no user profile and no cross-page tracking.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>What the pages load</h2>
+    <ul>
+      <li>The HTML, CSS and JS, served from Fdo.'s own domain.</li>
+      <li>A typeface (Inter) served from the same domain — not from Google Fonts or another CDN.</li>
+      <li>Nothing else. No Google Analytics, no Hotjar, no Sentry, no pixels.</li>
+    </ul>
+    <p>
+      If you open the browser's developer tools and look at the network tab, no outbound
+      request is made when signing once the initial page is loaded.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>This is not qualified electronic signature</h2>
+    <p>
+      Fdo. places a signature image onto the PDF, which is legally acceptable as a simple
+      signature in many private and commercial contexts. It is not advanced or qualified
+      electronic signature under eIDAS, and it is not the same as using a digital
+      certificate. For interactions with public administrations, use the official tool
+      issued by your country's government.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Changes to this policy</h2>
+    <p>
+      If this policy changes, the new date is noted at the top of the page. We have no way
+      of letting you know personally because we don't know who you are.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Contact</h2>
+    <p>
+      If you have a specific privacy question or notice something this page doesn't cover,
+      write to <a href="mailto:hola@fdo.app">hola@fdo.app</a>.
+    </p>
+  </section>
+</BaseLayout>

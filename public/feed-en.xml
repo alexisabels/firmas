@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Fdo. — Changelog</title>
+    <link>https://fdo.app/en/changelog</link>
+    <atom:link href="https://fdo.app/feed-en.xml" rel="self" type="application/rss+xml" />
+    <description>Changes, improvements and technical notes for Fdo., the in-browser batch PDF signing tool.</description>
+    <language>en</language>
+    <lastBuildDate>Mon, 27 Apr 2026 00:00:00 +0200</lastBuildDate>
+    <generator>Static</generator>
+
+    <item>
+      <title>v0.5 — Practical guides and site reorganisation</title>
+      <link>https://fdo.app/en/changelog</link>
+      <guid isPermaLink="false">fdo-0.5</guid>
+      <pubDate>Mon, 27 Apr 2026 18:00:00 +0200</pubDate>
+      <description><![CDATA[
+        <p>Signature scanning guide, PDF preparation guide, glossary with TOC, security page for IT, comparison with national e-sign tools and DocuSign, contact page, site map, footer reorganised into three columns and RSS feeds.</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.4 — Public site with supporting pages</title>
+      <link>https://fdo.app/en/changelog</link>
+      <guid isPermaLink="false">fdo-0.4</guid>
+      <pubDate>Mon, 20 Apr 2026 00:00:00 +0200</pubDate>
+      <description><![CDATA[
+        <p>New pages (How it works, Limitations, About Fdo., FAQ and a page per sector under Use cases), English version of the public site, privacy and legal policies written without jargon, sitemap and structured data.</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.3 — Signature anchoring to text</title>
+      <link>https://fdo.app/en/changelog</link>
+      <guid isPermaLink="false">fdo-0.3</guid>
+      <pubDate>Sun, 5 Apr 2026 00:00:00 +0200</pubDate>
+      <description><![CDATA[
+        <p>If a PDF contains a recognisable text such as "Signed:", the signature is placed relative to that text on every document in the batch. Review tab with per-page thumbnails. Support for password-protected PDFs (decryption happens locally).</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.2 — Vector signature drawn with mouse</title>
+      <link>https://fdo.app/en/changelog</link>
+      <guid isPermaLink="false">fdo-0.2</guid>
+      <pubDate>Thu, 12 Mar 2026 00:00:00 +0100</pubDate>
+      <description><![CDATA[
+        <p>Drawing mode with a vector stroke so the signature stays crisp at any size. Option to remember the signature locally. Performance improvements when signing batches over 50 PDFs.</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.1 — Initial public release</title>
+      <link>https://fdo.app/en/changelog</link>
+      <guid isPermaLink="false">fdo-0.1</guid>
+      <pubDate>Thu, 20 Feb 2026 00:00:00 +0100</pubDate>
+      <description><![CDATA[
+        <p>First public release. PDF loading, one-time signature setup, batch download as ZIP. Everything runs in the browser. No server, no account, no telemetry.</p>
+      ]]></description>
+    </item>
+  </channel>
+</rss>

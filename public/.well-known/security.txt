@@ -1,0 +1,6 @@
+Contact: mailto:seguridad@fdo.app
+Contact: mailto:hola@fdo.app
+Expires: 2027-04-27T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://fdo.app/.well-known/security.txt
+Policy: https://fdo.app/es/seguridad

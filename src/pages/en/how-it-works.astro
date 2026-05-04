@@ -1,0 +1,133 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "How Fdo. works — Batch PDF signing";
+const description =
+  "Load the PDFs, set up the signature once and download everything signed. Without uploading any file to a server.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/como-funciona", en: "/en/how-it-works" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "How it works", url: "/en/how-it-works" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>How it works</span>
+  </nav>
+
+  <span class="kicker">How it works</span>
+  <h1>Three steps. Without uploading anything to any server.</h1>
+  <p class="lead">
+    Fdo. is a static page. When you load a PDF it isn't sent anywhere: the browser opens it,
+    processes it locally with code running on your device, and saves the result back to your
+    disk. This page walks through the flow step by step and what happens under the hood.
+  </p>
+
+  <section class="section">
+    <span class="kicker">Step 1</span>
+    <h2>Load the PDFs</h2>
+    <p>
+      Drag the files into the browser or pick them with a click. One or hundreds. Each PDF
+      stays in memory while you have the tab open; closing it wipes them. Nothing is stored
+      in the browser's persistent storage unless you explicitly ask for it (your remembered
+      signature, for instance).
+    </p>
+    <dl class="detail">
+      <dt>Maximum size</dt>
+      <dd>Limited by the browser's memory. In practice, tens of MB per file and hundreds in
+        total.</dd>
+      <dt>Formats</dt>
+      <dd>Standard PDF. Encrypted or permission-restricted PDFs are opened in read mode when
+        possible.</dd>
+      <dt>Telemetry</dt>
+      <dd>None. The page does not load any third-party scripts.</dd>
+    </dl>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Step 2</span>
+    <h2>Set up the signature once</h2>
+    <p>You have two ways to provide the signature:</p>
+    <ol class="steps">
+      <li>
+        <strong>Upload an image.</strong>
+        A transparent PNG works best. JPG works too; signatures on a white background can be
+        cropped without trouble.
+      </li>
+      <li>
+        <strong>Draw it with mouse or trackpad.</strong>
+        The stroke is stored as a vector and renders crisply at any size.
+      </li>
+    </ol>
+    <p>
+      Then decide where it goes: the position on the page, the size, and whether it should
+      appear only on the last sheet, on every sheet, or on specific pages. That configuration
+      applies to the whole batch — you don't repeat it per PDF.
+    </p>
+    <div class="callout">
+      <p>
+        If the PDFs are not identical but share a recognisable signature area (for example,
+        a "Signed:" label or a box at the end), Fdo. can anchor the signature to that text
+        and place it correctly on every document.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Step 3</span>
+    <h2>Download everything signed</h2>
+    <p>
+      Processing the batch takes whatever your CPU takes: on a decent laptop, seconds per PDF.
+      A progress bar shows how many are signed. At the end you can download:
+    </p>
+    <ul>
+      <li>A ZIP with every signed PDF, keeping the original filenames.</li>
+      <li>Each PDF separately if you prefer.</li>
+    </ul>
+    <p>
+      The original PDFs are not modified: what you download is a signed copy. If you don't
+      download anything, no trace remains: closing the tab clears the memory.
+    </p>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Technical detail</span>
+    <h2>What happens under the hood</h2>
+    <p>
+      The app is built with <a href="https://astro.build/" rel="noopener noreferrer" target="_blank">Astro</a> for the static page and <a href="https://react.dev/" rel="noopener noreferrer" target="_blank">React</a> for the editor UI. The PDF
+      part uses two libraries:
+    </p>
+    <dl class="detail">
+      <dt><a href="https://mozilla.github.io/pdf.js/" rel="noopener noreferrer" target="_blank">pdf.js</a></dt>
+      <dd>From Mozilla. Used to render the PDF on screen so you can place the signature with
+        the mouse.</dd>
+      <dt><a href="https://pdf-lib.js.org/" rel="noopener noreferrer" target="_blank">pdf-lib</a></dt>
+      <dd>To write the signed PDF. The signature image is embedded as a PDF object, not
+        flattened over the entire page.</dd>
+    </dl>
+    <p>
+      Everything runs in the browser. The server only serves static HTML, CSS and JS. You
+      can verify it from the browser's network tab: once the page is loaded, no outbound
+      request is made when you sign.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Ready to try it?</h2>
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Open app</a>
+      <a href="/en/privacy" class="btn btn-ghost">Read about privacy →</a>
+    </div>
+  </section>
+</BaseLayout>

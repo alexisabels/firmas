@@ -1,0 +1,141 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Roadmap — Fdo.";
+const description =
+  "Lo que se está explorando, lo que se está considerando y lo que se ha decidido no hacer en Fdo. Un roadmap honesto, sin fechas inventadas.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/roadmap", en: "/en/roadmap" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Roadmap", url: "/es/roadmap" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Roadmap</span>
+  </nav>
+
+  <span class="kicker">Roadmap</span>
+  <h1>Lo que viene, lo que se piensa, y lo que no.</h1>
+  <p class="lead">
+    Esta página es la contraparte del <a href="/es/novedades">changelog</a>: ahí está lo
+    que ha pasado, aquí lo que está en proceso. Sin fechas inventadas y sin promesas que
+    no se puedan cumplir. Si dependes de algo concreto para tu flujo, escribe a
+    <a href="mailto:hola@fdo.app">hola@fdo.app</a> para hablarlo.
+  </p>
+
+  <section class="section">
+    <span class="kicker">En camino</span>
+    <h2>Lo que se está construyendo ahora</h2>
+    <p class="note">Decidido, en desarrollo. Llegará en próximas versiones.</p>
+    <ul>
+      <li>
+        <strong>Soporte de OCR para PDFs escaneados.</strong>
+        Hoy el anclaje a texto sólo funciona con PDFs que tienen capa de texto. Para
+        documentos escaneados (sin texto seleccionable) habrá una capa OCR ejecutada en
+        navegador.
+      </li>
+      <li>
+        <strong>Plantillas guardadas.</strong>
+        Ahora la posición y configuración de la firma se reaplica en cada sesión. La
+        próxima versión permitirá guardar plantillas con nombre («Nóminas», «Certificados
+        clientes») para reusar en un click.
+      </li>
+      <li>
+        <strong>Informe de lote.</strong>
+        Al terminar de firmar un lote, se podrá descargar un CSV con qué archivo se
+        firmó, cuándo, y dónde quedó la firma. Útil para auditorías internas.
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Considerando</span>
+    <h2>Lo que se está pensando</h2>
+    <p class="note">Sin compromiso. Decidir si encaja con la filosofía del proyecto.</p>
+    <ul>
+      <li>
+        <strong>Versión de escritorio.</strong>
+        Una app Electron o Tauri para procesamiento totalmente offline. Pendiente de
+        decidir si compensa frente a la versión web actual, que ya es local.
+      </li>
+      <li>
+        <strong>Integración con drives.</strong>
+        Tomar PDFs directamente de Google Drive, Dropbox o OneDrive sin descarga manual
+        previa. El reto: mantener el principio de que los archivos no salen del
+        navegador. Sólo entrarían como input directo, no se subirían a un servidor de
+        Fdo.
+      </li>
+      <li>
+        <strong>Mejor UX móvil.</strong>
+        La colocación precisa con el dedo es el punto débil del móvil. Posibles caminos:
+        tooltip de zoom, anclaje magnético al recuadro detectado, o una vista
+        simplificada para pantallas pequeñas.
+      </li>
+      <li>
+        <strong>Soporte de combinación de firmas.</strong>
+        Algunos documentos llevan dos firmas (responsable + revisor). Hoy hay que pasar
+        el lote dos veces. Una versión con doble firma simultánea está en valoración.
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Decididos a no hacer</span>
+    <h2>Lo que <em>no</em> va a venir</h2>
+    <p class="note">Para que sepas a qué atenerte.</p>
+    <ul>
+      <li>
+        <strong>Servidor que procese tus archivos.</strong>
+        Rompería el principio que define a Fdo. Si en algún momento existiera una versión
+        SaaS, sería un producto distinto, no esta misma herramienta.
+      </li>
+      <li>
+        <strong>Cuentas de usuario y login.</strong>
+        El flujo no las necesita. Tu firma se guarda en el navegador si tú lo decides;
+        eso es suficiente.
+      </li>
+      <li>
+        <strong>Firma electrónica reconocida con certificado digital.</strong>
+        Eso lo hace
+        <a href="https://firmaelectronica.gob.es/Firma/es/Inicio.html" rel="noopener noreferrer" target="_blank">Autofirma</a>
+        y lo hace bien. Fdo. cubre la firma simple en lote, no compite con la
+        certificada.
+      </li>
+      <li>
+        <strong>Newsletter, banner de cookies, popup de email, programa de afiliados.</strong>
+        Nada de esto cabe en un proyecto que se ofrece como herramienta. La única forma
+        de seguir las novedades es el <a href="/feed-es.xml">RSS</a>.
+      </li>
+      <li>
+        <strong>Tracking, analítica, telemetría.</strong>
+        No queremos saber qué firmas. Esa es buena parte del valor de la herramienta.
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>¿Echas algo en falta?</h2>
+    <p>
+      Esta lista se construye en parte con feedback de quien usa Fdo. en su día a día.
+      Si tienes una necesidad concreta —un caso de uso real, no una idea genérica—
+      escribe a <a href="mailto:hola@fdo.app">hola@fdo.app</a>.
+    </p>
+    <div class="cta-row">
+      <a href="/es/novedades" class="btn btn-primary">Ver lo que ha pasado</a>
+      <a href="/feed-es.xml" class="btn btn-ghost">Suscribirse al RSS →</a>
+    </div>
+  </section>
+</BaseLayout>

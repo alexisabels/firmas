@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Note: /es/app and /en/app intentionally lack a Disallow rule.
+# They use <meta name="robots" content="noindex"> instead, which lets
+# crawlers confirm the directive directly. Disallowing here would hide
+# the URLs from crawlers and could leak them into search results as
+# bare links without descriptions.
+
+Sitemap: https://fdo.app/sitemap.xml

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Fdo. — Novedades</title>
+    <link>https://fdo.app/es/novedades</link>
+    <atom:link href="https://fdo.app/feed-es.xml" rel="self" type="application/rss+xml" />
+    <description>Cambios, mejoras y notas técnicas sobre Fdo., la herramienta para firmar varios PDFs en el navegador.</description>
+    <language>es-ES</language>
+    <lastBuildDate>Mon, 27 Apr 2026 00:00:00 +0200</lastBuildDate>
+    <generator>Static</generator>
+
+    <item>
+      <title>v0.5 — Guías prácticas y reorganización del sitio</title>
+      <link>https://fdo.app/es/novedades</link>
+      <guid isPermaLink="false">fdo-0.5</guid>
+      <pubDate>Mon, 27 Apr 2026 18:00:00 +0200</pubDate>
+      <description><![CDATA[
+        <p>Guía de escaneo de firma, guía de preparación de PDFs, glosario con TOC, página de seguridad para IT, comparativa con Autofirma y DocuSign, página de contacto, mapa del sitio, footer reorganizado en tres columnas y feeds RSS.</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.4 — Sitio público con páginas de soporte</title>
+      <link>https://fdo.app/es/novedades</link>
+      <guid isPermaLink="false">fdo-0.4</guid>
+      <pubDate>Mon, 20 Apr 2026 00:00:00 +0200</pubDate>
+      <description><![CDATA[
+        <p>Nuevas páginas (Cómo funciona, Limitaciones, Sobre Fdo., Preguntas frecuentes y página por sector en Casos de uso), versión inglesa de la web pública, política de privacidad y aviso legal explicados sin jerga, sitemap y datos estructurados.</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.3 — Anclaje de firma a texto</title>
+      <link>https://fdo.app/es/novedades</link>
+      <guid isPermaLink="false">fdo-0.3</guid>
+      <pubDate>Sun, 5 Apr 2026 00:00:00 +0200</pubDate>
+      <description><![CDATA[
+        <p>Si un PDF contiene un texto reconocible como «Firmado:», la firma se coloca en relación a ese texto en cada documento del lote. Pestaña de revisión con miniatura por miniatura. Soporte de PDFs con contraseña de apertura (descifrado en local).</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.2 — Firma vectorial dibujada con ratón</title>
+      <link>https://fdo.app/es/novedades</link>
+      <guid isPermaLink="false">fdo-0.2</guid>
+      <pubDate>Thu, 12 Mar 2026 00:00:00 +0100</pubDate>
+      <description><![CDATA[
+        <p>Modo de dibujo con trazo vectorial para que la firma quede nítida a cualquier tamaño. Opción para recordar la firma localmente. Mejora del rendimiento al firmar lotes de más de 50 PDFs.</p>
+      ]]></description>
+    </item>
+
+    <item>
+      <title>v0.1 — Versión pública inicial</title>
+      <link>https://fdo.app/es/novedades</link>
+      <guid isPermaLink="false">fdo-0.1</guid>
+      <pubDate>Thu, 20 Feb 2026 00:00:00 +0100</pubDate>
+      <description><![CDATA[
+        <p>Primer release público. Carga de PDFs, configuración de firma una vez, descarga del lote firmado en ZIP. Procesamiento entero en navegador. Sin servidor, sin cuenta, sin telemetría.</p>
+      ]]></description>
+    </item>
+  </channel>
+</rss>

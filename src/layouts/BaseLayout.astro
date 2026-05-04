@@ -1,0 +1,246 @@
+---
+import "@fontsource-variable/inter";
+import "../styles/base.css";
+
+type Lang = "es" | "en";
+
+interface Props {
+  title: string;
+  description: string;
+  lang: Lang;
+  /** Map of language → canonical path for this page. Used for hreflang
+   * alternates and to set the "switch language" link. Defaults to the
+   * locale homepages. */
+  alternates?: { es: string; en: string };
+}
+
+const { title, description, lang, alternates } = Astro.props;
+const altPaths = alternates ?? { es: "/es/", en: "/en/" };
+const canonical = altPaths[lang];
+const otherLang: Lang = lang === "es" ? "en" : "es";
+const otherLangPath = altPaths[otherLang];
+
+const labels = {
+  es: {
+    home: "/es/",
+    howItWorks: "Cómo funciona",
+    useCases: "Casos de uso",
+    privacy: "Privacidad",
+    openApp: "Abrir app",
+    otherLang: "EN",
+    otherLangPath: "/en/",
+    paths: {
+      howItWorks: "/es/como-funciona",
+      useCases: "/es/casos-de-uso/",
+      privacy: "/es/privacidad",
+      app: "/es/app"
+    },
+    navLabel: "Navegación principal",
+    footerNavLabel: "Navegación del pie",
+    productLabel: "Producto",
+    resourcesLabel: "Recursos",
+    legalLabel: "Información",
+    productLinks: [
+      { href: "/es/como-funciona", label: "Cómo funciona" },
+      { href: "/es/casos-de-uso/", label: "Casos de uso" },
+      { href: "/es/comparativa", label: "Comparativa" },
+      { href: "/es/app", label: "Abrir app" }
+    ],
+    resourcesLinks: [
+      { href: "/es/preguntas", label: "Preguntas frecuentes" },
+      { href: "/es/firma-escaneada", label: "Escanear tu firma" },
+      { href: "/es/preparar-pdfs", label: "Preparar tus PDFs" },
+      { href: "/es/limitaciones", label: "Limitaciones" },
+      { href: "/es/glosario", label: "Glosario" }
+    ],
+    legalLinks: [
+      { href: "/es/sobre", label: "Sobre Fdo." },
+      { href: "/es/novedades", label: "Novedades" },
+      { href: "/es/roadmap", label: "Roadmap" },
+      { href: "/es/seguridad", label: "Seguridad" },
+      { href: "/es/privacidad", label: "Privacidad" },
+      { href: "/es/aviso-legal", label: "Aviso legal" },
+      { href: "/es/mapa-del-sitio", label: "Mapa del sitio" },
+      { href: "/es/contacto", label: "Contacto" }
+    ],
+    tagline: "Firma varios PDFs en tu navegador. Los archivos no salen del dispositivo.",
+    builtIn: "Hecho en España",
+    versionLabel: "Versión 0.5 · abr 2026",
+    versionLink: "/es/novedades"
+  },
+  en: {
+    home: "/en/",
+    howItWorks: "How it works",
+    useCases: "Use cases",
+    privacy: "Privacy",
+    openApp: "Open app",
+    otherLang: "ES",
+    otherLangPath: "/es/",
+    paths: {
+      howItWorks: "/en/how-it-works",
+      useCases: "/en/use-cases/",
+      privacy: "/en/privacy",
+      app: "/en/app"
+    },
+    navLabel: "Main navigation",
+    footerNavLabel: "Footer navigation",
+    productLabel: "Product",
+    resourcesLabel: "Resources",
+    legalLabel: "About",
+    productLinks: [
+      { href: "/en/how-it-works", label: "How it works" },
+      { href: "/en/use-cases/", label: "Use cases" },
+      { href: "/en/comparison", label: "Comparison" },
+      { href: "/en/app", label: "Open app" }
+    ],
+    resourcesLinks: [
+      { href: "/en/faq", label: "FAQ" },
+      { href: "/en/scanned-signature", label: "Scanning your signature" },
+      { href: "/en/prepare-pdfs", label: "Preparing your PDFs" },
+      { href: "/en/limitations", label: "Limitations" },
+      { href: "/en/glossary", label: "Glossary" }
+    ],
+    legalLinks: [
+      { href: "/en/about", label: "About Fdo." },
+      { href: "/en/changelog", label: "Changelog" },
+      { href: "/en/roadmap", label: "Roadmap" },
+      { href: "/en/security", label: "Security" },
+      { href: "/en/privacy", label: "Privacy" },
+      { href: "/en/legal", label: "Legal notice" },
+      { href: "/en/sitemap", label: "Site map" },
+      { href: "/en/contact", label: "Contact" }
+    ],
+    tagline: "Sign multiple PDFs in your browser. Files never leave your device.",
+    builtIn: "Made in Spain",
+    versionLabel: "Version 0.5 · Apr 2026",
+    versionLink: "/en/changelog"
+  }
+} as const;
+
+const t = labels[lang];
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#1d5f5c" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
+    <link rel="manifest" href={lang === "es" ? "/manifest-es.json" : "/manifest-en.json"} />
+    <link rel="author" href="/humans.txt" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={lang === "es" ? "Novedades de Fdo." : "Fdo. changelog"}
+      href={lang === "es" ? "/feed-es.xml" : "/feed-en.xml"}
+    />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="es" href={altPaths.es} />
+    <link rel="alternate" hreflang="en" href={altPaths.en} />
+    <link rel="alternate" hreflang="x-default" href={altPaths.es} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Fdo." />
+    <meta property="og:locale" content={lang === "es" ? "es_ES" : "en_US"} />
+    <meta property="og:image" content={`https://fdo.app/og-image-${lang}.svg`} />
+    <meta property="og:image:type" content="image/svg+xml" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Fdo." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://fdo.app/og-image-${lang}.svg`} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a href="#main" class="skip-link">
+      {lang === "es" ? "Saltar al contenido" : "Skip to content"}
+    </a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href={t.home} class="brand" aria-label="Fdo.">
+          Fdo<span class="brand-dot">.</span>
+        </a>
+        <details class="nav-details">
+          <summary class="nav-toggle" aria-label={lang === "es" ? "Menú" : "Menu"}>
+            <span class="nav-toggle-bars" aria-hidden="true"></span>
+            <span class="nav-toggle-label">{lang === "es" ? "Menú" : "Menu"}</span>
+          </summary>
+          <nav class="nav-links" aria-label={t.navLabel}>
+            <a href={t.paths.howItWorks}>{t.howItWorks}</a>
+            <a href={t.paths.useCases}>{t.useCases}</a>
+            <a href={t.paths.privacy}>{t.privacy}</a>
+            <a href={t.paths.app} class="nav-cta">{t.openApp}</a>
+            <a
+              href={otherLangPath}
+              hreflang={otherLang}
+              class="nav-lang"
+              aria-label={lang === "es" ? "English version" : "Versión en español"}
+            >
+              {t.otherLang}
+            </a>
+          </nav>
+        </details>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <a href={t.home} class="brand">Fdo<span class="brand-dot">.</span></a>
+          <p>{t.tagline}</p>
+        </div>
+
+        <div class="footer-cols">
+          <nav aria-label={t.footerNavLabel}>
+            <h2 class="footer-col-title">{t.productLabel}</h2>
+            <ul>
+              {t.productLinks.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+            </ul>
+          </nav>
+          <div>
+            <h2 class="footer-col-title">{t.resourcesLabel}</h2>
+            <ul>
+              {t.resourcesLinks.map((l) => (
+                <li><a href={l.href}>{l.label}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 class="footer-col-title">{t.legalLabel}</h2>
+            <ul>
+              {t.legalLinks.map((l) => (
+                <li><a href={l.href}>{l.label}</a></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-meta">
+          <span>© {year} Fdo. · {t.builtIn}</span>
+          <span class="footer-version">
+            <a href={t.versionLink}>{t.versionLabel}</a>
+          </span>
+          <span>
+            {lang === "es" ? <span class="lang-current">ES</span> : <a href="/es/">ES</a>}
+            <span class="lang-sep">·</span>
+            {lang === "en" ? <span class="lang-current">EN</span> : <a href="/en/">EN</a>}
+          </span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

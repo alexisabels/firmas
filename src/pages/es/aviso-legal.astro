@@ -1,0 +1,106 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Aviso legal — Fdo.";
+const description =
+  "Información sobre la titularidad de Fdo., condiciones de uso y limitación de responsabilidad.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/aviso-legal", en: "/en/legal" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Aviso legal", url: "/es/aviso-legal" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Aviso legal</span>
+  </nav>
+
+  <span class="kicker">Aviso legal</span>
+  <h1>Información sobre quién hay detrás de esta página.</h1>
+  <p class="lead">
+    Esta página explica de quién es Fdo., en qué condiciones se ofrece y qué responsabilidad
+    asume su titular. No es un contrato cerrado: si tienes una pregunta concreta puedes
+    escribir y se contesta.
+  </p>
+
+  <section class="section">
+    <h2>Titularidad</h2>
+    <dl class="detail">
+      <dt>Nombre del servicio</dt>
+      <dd>Fdo.</dd>
+      <dt>Sitio</dt>
+      <dd>fdo.app</dd>
+      <dt>Contacto</dt>
+      <dd><a href="mailto:hola@fdo.app">hola@fdo.app</a></dd>
+    </dl>
+    <p class="note">
+      Los datos completos de identificación fiscal y dirección postal se facilitan a petición
+      a través del correo de contacto.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Condiciones de uso</h2>
+    <p>
+      Fdo. se ofrece tal cual: una página web que firma PDFs en el navegador del usuario.
+      Puede usarla cualquier persona o empresa para sus propios documentos. Lo único que se
+      pide es no usar la herramienta para fines manifiestamente ilegales, como falsificar
+      firmas ajenas o suplantar a terceros.
+    </p>
+    <p>
+      La firma que coloca Fdo. es una firma simple. El usuario es responsable de comprobar
+      que la firma simple es válida para el uso concreto que va a darle al PDF firmado. Para
+      trámites con la administración pública española se recomienda usar
+      <a href="https://firmaelectronica.gob.es/Firma/es/Inicio.html" rel="noopener noreferrer" target="_blank">Autofirma</a>
+      u otra herramienta de firma electrónica reconocida.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Limitación de responsabilidad</h2>
+    <p>
+      Fdo. se ofrece sin garantía explícita de funcionamiento ininterrumpido. La página puede
+      estar ocasionalmente inaccesible por mantenimiento o por incidencias del proveedor de
+      hosting. En cualquier caso, como los archivos no se procesan en el servidor, una caída
+      del sitio no compromete documentos en curso: cada usuario está trabajando con sus
+      propios PDFs en su propio navegador.
+    </p>
+    <p>
+      Se aplica la diligencia razonable para que las librerías de procesamiento de PDF sean
+      versiones recientes y mantenidas, pero no se garantiza que cada PDF generado sea
+      idéntico byte a byte al original (la inserción de la firma modifica la estructura
+      interna del PDF, como hace cualquier herramienta similar).
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Propiedad intelectual</h2>
+    <p>
+      El código que ejecuta esta página combina software propio y librerías de código abierto
+      con sus respectivas licencias (Astro, React, pdf-lib, pdf.js, entre otras). El contenido
+      editorial de las páginas está pensado para Fdo.; si quieres reutilizar partes para tu
+      proyecto, escribe a <a href="mailto:hola@fdo.app">hola@fdo.app</a>.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Jurisdicción y ley aplicable</h2>
+    <p>
+      Para cualquier conflicto relativo al uso de Fdo. se aplica la legislación española y son
+      competentes los juzgados y tribunales del domicilio del titular, sin perjuicio de los
+      derechos del consumidor cuando proceda.
+    </p>
+  </section>
+</BaseLayout>

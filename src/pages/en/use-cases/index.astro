@@ -1,0 +1,89 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Use cases — Fdo.";
+const description =
+  "People who sign a lot of similar PDFs usually end up looking for something like this: accountants, lawyers, HR, property managers, freelancers.";
+
+const cases = [
+  {
+    href: "/en/use-cases/accountants",
+    name: "Accountants",
+    desc: "Sign client document batches in a single sitting. Withholding certificates, quarterly returns, year-end summaries."
+  },
+  {
+    href: "/en/use-cases/lawyers",
+    name: "Lawyers",
+    desc: "Sign contracts and filings spread across several case files without opening them one by one at the end of the day."
+  },
+  {
+    href: "/en/use-cases/hr",
+    name: "Human resources",
+    desc: "Sign payslips and employment contracts month after month — a hundred-person team means a hundred PDFs every thirty days."
+  },
+  {
+    href: "/en/use-cases/property-managers",
+    name: "Property managers",
+    desc: "Minutes, notices and certificates at the close of every building, multiplied by your portfolio."
+  },
+  {
+    href: "/en/use-cases/freelancers",
+    name: "Freelancers",
+    desc: "Invoices and quotes signed without opening each PDF in a separate viewer. Especially when the client asks for it."
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/casos-de-uso/", en: "/en/use-cases/" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Use cases", url: "/en/use-cases/" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Use cases</span>
+  </nav>
+
+  <span class="kicker">Use cases</span>
+  <h1>Who ends up using Fdo., and what for.</h1>
+  <p class="lead">
+    This is not a closed list. Most people signing many similar PDFs fit one of these five
+    profiles, but the flow — load a batch, set up the signature once, download everything
+    — applies to any sector with that routine.
+  </p>
+
+  <ul class="use-case-list">
+    {cases.map((c) => (
+      <li>
+        <span class="uc-name"><a href={c.href}>{c.name}</a></span>
+        <p class="uc-desc">{c.desc}</p>
+      </li>
+    ))}
+  </ul>
+
+  <section class="section">
+    <h2>Your case isn't here?</h2>
+    <p>
+      If the flow is similar but the sector is different (a clinic with consent forms, a
+      consulting firm with proposals, a school administration office with certificates),
+      it probably fits anyway. If unsure, write to
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a> with a description of your case — you
+      get a reply without marketing in between.
+    </p>
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try the app</a>
+      <a href="/en/how-it-works" class="btn btn-ghost">See how it works →</a>
+    </div>
+  </section>
+</BaseLayout>

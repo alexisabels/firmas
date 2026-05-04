@@ -1,0 +1,55 @@
+.bar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.iconBtn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  padding: 0;
+}
+
+.iconBtn:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+
+.iconBtn:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pageInput {
+  width: 48px;
+  text-align: center;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 3px 4px;
+}
+
+.pageInput:focus {
+  outline: 2px solid var(--link);
+  outline-offset: -1px;
+}

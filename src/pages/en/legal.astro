@@ -1,0 +1,104 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Legal notice — Fdo.";
+const description =
+  "Information about who runs Fdo., terms of use and limitation of liability.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/aviso-legal", en: "/en/legal" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Legal notice", url: "/en/legal" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Legal notice</span>
+  </nav>
+
+  <span class="kicker">Legal notice</span>
+  <h1>Information about who is behind this page.</h1>
+  <p class="lead">
+    This page explains who runs Fdo., the terms it is offered under and what responsibility
+    its operator assumes. It is not a sealed contract: if you have a specific question you
+    can write in and it gets answered.
+  </p>
+
+  <section class="section">
+    <h2>Ownership</h2>
+    <dl class="detail">
+      <dt>Service name</dt>
+      <dd>Fdo.</dd>
+      <dt>Website</dt>
+      <dd>fdo.app</dd>
+      <dt>Contact</dt>
+      <dd><a href="mailto:hola@fdo.app">hola@fdo.app</a></dd>
+    </dl>
+    <p class="note">
+      Full tax identification and postal address are provided on request through the contact
+      email.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Terms of use</h2>
+    <p>
+      Fdo. is offered as is: a web page that signs PDFs inside the user's browser. Any
+      person or company can use it for their own documents. The only thing asked is not to
+      use the tool for clearly illegal purposes, such as forging someone else's signature or
+      impersonating a third party.
+    </p>
+    <p>
+      The signature placed by Fdo. is a simple signature. It is the user's responsibility to
+      check that a simple signature is valid for the specific use of the signed PDF. For
+      filings with public administrations, use the official electronic signature tool issued
+      by the relevant government.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Limitation of liability</h2>
+    <p>
+      Fdo. is offered without an explicit guarantee of uninterrupted operation. The page may
+      occasionally be unavailable due to maintenance or hosting provider incidents. In any
+      case, since the files are not processed on the server, an outage does not jeopardise
+      in-flight documents: each user works with their own PDFs in their own browser.
+    </p>
+    <p>
+      Reasonable diligence is applied to keep the PDF processing libraries on recent,
+      maintained versions, but no guarantee is made that every generated PDF is byte-for-byte
+      identical to the original (inserting the signature modifies the PDF's internal
+      structure, as any similar tool does).
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Intellectual property</h2>
+    <p>
+      The code that runs this page combines proprietary software and open-source libraries
+      with their respective licences (Astro, React, pdf-lib, pdf.js, among others). The
+      editorial content of the pages is written for Fdo.; if you want to reuse parts for
+      your project, write to <a href="mailto:hola@fdo.app">hola@fdo.app</a>.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Jurisdiction and applicable law</h2>
+    <p>
+      For any dispute relating to the use of Fdo., Spanish law applies and the courts of the
+      operator's domicile are competent, without prejudice to consumer rights where
+      applicable.
+    </p>
+  </section>
+</BaseLayout>

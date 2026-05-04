@@ -1,0 +1,211 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. comparado con Autofirma, DocuSign y Signaturit";
+const description =
+  "Cuándo usar Fdo. y cuándo no. Comparación honesta con las herramientas de firma más comunes en España: certificada, avanzada y simple.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/comparativa", en: "/en/comparison" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Comparativa", url: "/es/comparativa" }
+    ]}
+  />
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      "@id": "https://fdo.app/es/comparativa#tools",
+      name: "Herramientas de firma comparadas",
+      url: "https://fdo.app/es/comparativa",
+      inLanguage: "es-ES",
+      itemListOrder: "https://schema.org/ItemListUnordered",
+      numberOfItems: 3,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          item: {
+            "@type": "SoftwareApplication",
+            name: "Fdo.",
+            url: "https://fdo.app/es/app",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            description: "Firma simple sobre PDFs en lote, ejecutada en el navegador. Sin servidor."
+          }
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          item: {
+            "@type": "SoftwareApplication",
+            name: "Autofirma",
+            url: "https://firmaelectronica.gob.es/Firma/es/Inicio.html",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Windows, macOS, Linux",
+            description: "Aplicación de escritorio del Gobierno de España para firma reconocida con certificado digital."
+          }
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          item: {
+            "@type": "SoftwareApplication",
+            name: "DocuSign / Signaturit",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            description: "Plataformas SaaS de firma electrónica avanzada con audit trail y flujos multi-firmante."
+          }
+        }
+      ]
+    })}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Comparativa</span>
+  </nav>
+
+  <span class="kicker">Comparativa</span>
+  <h1>Cuándo usar Fdo. y cuándo no.</h1>
+  <p class="lead">
+    Las tres herramientas que aparecen aquí cubren cosas distintas. Fdo. es la opción
+    cuando lo que necesitas es firma simple en lote sobre PDFs estándar. Para firma
+    reconocida o flujos colaborativos con auditoría hay opciones mejores. Esta página lo
+    detalla sin marketing.
+  </p>
+
+  <section class="section">
+    <h2>Resumen rápido</h2>
+    <div class="compare-wrap">
+      <table class="compare">
+        <caption>Comparación entre Fdo., Autofirma y DocuSign / Signaturit.</caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col" class="compare-highlight">Fdo.</th>
+            <th scope="col">Autofirma</th>
+            <th scope="col">DocuSign / Signaturit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Tipo de firma</th>
+            <td class="compare-highlight">Simple (imagen sobre PDF)</td>
+            <td>Reconocida (certificado digital)</td>
+            <td>Avanzada (OTP, audit trail)</td>
+          </tr>
+          <tr>
+            <th scope="row">Caso de uso típico</th>
+            <td class="compare-highlight">Firmar lotes de PDFs idénticos</td>
+            <td>Trámites con la administración</td>
+            <td>Contratos con tercero remoto</td>
+          </tr>
+          <tr>
+            <th scope="row">Procesa lotes</th>
+            <td class="compare-highlight"><span class="yes">Sí, hasta cientos</span></td>
+            <td>Uno a uno</td>
+            <td>Sí, con plantillas</td>
+          </tr>
+          <tr>
+            <th scope="row">Datos en servidor</th>
+            <td class="compare-highlight"><span class="yes">No, sólo navegador</span></td>
+            <td>No, escritorio</td>
+            <td>Sí (SaaS)</td>
+          </tr>
+          <tr>
+            <th scope="row">Coste</th>
+            <td class="compare-highlight">Gratuito</td>
+            <td>Gratuito</td>
+            <td>Suscripción</td>
+          </tr>
+          <tr>
+            <th scope="row">Necesita registro</th>
+            <td class="compare-highlight"><span class="no">No</span></td>
+            <td>Cert. digital ya emitido</td>
+            <td>Cuenta requerida</td>
+          </tr>
+          <tr>
+            <th scope="row">Validez en sede pública</th>
+            <td class="compare-highlight"><span class="no">No</span></td>
+            <td><span class="yes">Sí</span></td>
+            <td>Limitada (depende del trámite)</td>
+          </tr>
+          <tr>
+            <th scope="row">Flujo de aprobación multi-firma</th>
+            <td class="compare-highlight"><span class="no">No</span></td>
+            <td><span class="no">No</span></td>
+            <td><span class="yes">Sí</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Funciona en navegador</th>
+            <td class="compare-highlight"><span class="yes">Sí</span></td>
+            <td>Aplicación de escritorio</td>
+            <td><span class="yes">Sí</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Cuándo elegir cada una</h2>
+
+    <h3>Elige <a href="/es/app">Fdo.</a> si…</h3>
+    <ul>
+      <li>Firmas muchos PDFs parecidos en un único momento (cierre de mes, fin de
+        trimestre, lote de certificados).</li>
+      <li>La firma simple es suficiente: contratos privados, copias para clientes,
+        certificados internos, presupuestos.</li>
+      <li>Te incomoda mandar documentación a un servidor de terceros, especialmente si
+        contiene datos personales.</li>
+      <li>No quieres dar de alta una cuenta nueva ni añadir un encargado de tratamiento
+        más a tu cadena de protección de datos.</li>
+    </ul>
+
+    <h3>Elige Autofirma si…</h3>
+    <ul>
+      <li>Vas a presentar el documento en una sede electrónica de la administración
+        española (Agencia Tributaria, Seguridad Social, ayuntamiento, justicia).</li>
+      <li>Tienes un certificado digital FNMT, DNIe, ACA u otro reconocido por la Ley
+        59/2003 / Reglamento eIDAS.</li>
+      <li>El receptor exige firma reconocida, no simple.</li>
+    </ul>
+
+    <h3>Elige DocuSign, Signaturit o similar si…</h3>
+    <ul>
+      <li>Necesitas que un tercero remoto firme el documento (cliente, proveedor) con
+        identificación previa por SMS, email o vídeo.</li>
+      <li>El flujo requiere seguimiento: enviado, visto, firmado, rechazado, con sello
+        de tiempo.</li>
+      <li>Tu sector exige firma avanzada con audit trail (banca, seguros, salud).</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Combinarlas tiene sentido</h2>
+    <p>
+      Estas tres herramientas no son excluyentes. Una gestoría puede usar Autofirma para
+      las presentaciones telemáticas a la Agencia Tributaria, DocuSign para los contratos
+      con clientes nuevos donde hace falta identificarlos, y Fdo. para firmar de golpe
+      los certificados que entrega a sus 80 clientes habituales en enero.
+    </p>
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar Fdo.</a>
+      <a href="/es/casos-de-uso/" class="btn btn-ghost">Ver casos de uso →</a>
+    </div>
+  </section>
+</BaseLayout>

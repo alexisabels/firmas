@@ -1,0 +1,118 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. for lawyers — sign contracts and filings in batches";
+const description =
+  "When several contracts or related filings need signing, Fdo. places the signature on every PDF in one pass.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{
+    es: "/es/casos-de-uso/abogados",
+    en: "/en/use-cases/lawyers"
+  }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Use cases", url: "/en/use-cases/" },
+      { name: "Lawyers", url: "/en/use-cases/lawyers" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <a href="/en/use-cases/">Use cases</a>
+    <span class="crumb-sep">/</span>
+    <span>Lawyers</span>
+  </nav>
+
+  <span class="kicker">Use case · Lawyers</span>
+  <h1>Sign contracts and filings spread across several case files.</h1>
+  <p class="lead">
+    A medium-sized practice signs contracts, addenda, certified copies and client filings
+    every day. When all of that piles up at the end of the day, opening each one separately
+    is half an hour of unbillable work.
+  </p>
+
+  <section class="section">
+    <h2>The problem</h2>
+    <p>
+      The PDFs come from several places: the firm's word processor, templates the client
+      sends in, scans that arrive signed by the other party and need the lawyer's
+      countersignature. The signature position varies (some have an explicit box, others just
+      a "Signed:" line at the bottom), but the gesture repeats many times a day.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>The Fdo. flow</h2>
+    <ol class="steps">
+      <li>
+        <strong>Group the PDFs by type.</strong>
+        For example: every contract for client A's matter, every certified copy for
+        matter B.
+      </li>
+      <li>
+        <strong>Load the group and anchor the signature.</strong>
+        If every document has "Signed:", Fdo. detects the text and places the signature on
+        top of it in the right position on each one, even when the last page varies.
+      </li>
+      <li>
+        <strong>Repeat for the next group, or download all at once.</strong>
+        Signed PDFs keep their original filenames, so the matter folder stays clean.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Confidentiality</h2>
+    <p>
+      The PDFs do not leave the browser. They are not uploaded to a server, do not show up
+      in the logs of a third-party platform, do not live in any SaaS history. This matters
+      for filings that contain sensitive data, privileged information or material under a
+      protective order.
+    </p>
+    <div class="callout">
+      <p>
+        The browser does the work locally. If your firm has a policy against sending
+        documentation to non-approved cloud services, Fdo. fits: the page is served, the
+        browser does the work, and the PDFs never leave the machine.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>What it isn't</h2>
+    <p>
+      Fdo. places a simple signature. For court filings that require qualified electronic
+      signature, the lawyer's professional certificate is still the path. Fdo. covers the
+      rest: client copies, private contracts, internal memos, signed annexes that are then
+      scanned alongside the original.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try it with a matter</a>
+      <a href="/en/how-it-works" class="btn btn-ghost">See how it works →</a>
+    </div>
+  </section>
+
+  <nav class="case-nav" aria-label="Use case navigation">
+    <a href="/en/use-cases/accountants" class="case-nav-prev">
+      <span class="case-nav-label">← Previous case</span>
+      <span class="case-nav-name">Accountants</span>
+    </a>
+    <a href="/en/use-cases/" class="case-nav-all">All use cases</a>
+    <a href="/en/use-cases/hr" class="case-nav-next">
+      <span class="case-nav-label">Next case →</span>
+      <span class="case-nav-name">Human resources</span>
+    </a>
+  </nav>
+</BaseLayout>

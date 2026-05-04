@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+>
+  <url>
+    <loc>https://fdo.app/es/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fdo.app/es/" />
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fdo.app/es/" />
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/como-funciona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/como-funciona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/how-it-works" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fdo.app/es/como-funciona" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/how-it-works</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/como-funciona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/how-it-works" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fdo.app/es/como-funciona" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/privacidad</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/privacidad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/privacy" />
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/privacidad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/privacy" />
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/sobre</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/sobre" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/about" />
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/about</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/sobre" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/about" />
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/roadmap</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/roadmap" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/roadmap" />
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/roadmap</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/roadmap" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/roadmap" />
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/novedades</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/novedades" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/changelog" />
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/changelog</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/novedades" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/changelog" />
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/comparativa</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/comparativa" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/comparison" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/comparison</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/comparativa" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/comparison" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/limitaciones</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/limitaciones" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/limitations" />
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/limitations</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/limitaciones" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/limitations" />
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/contacto</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/contacto" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/contact" />
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/contact</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/contacto" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/contact" />
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/mapa-del-sitio</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/mapa-del-sitio" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/sitemap" />
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/sitemap</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/mapa-del-sitio" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/sitemap" />
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/preparar-pdfs</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/preparar-pdfs" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/prepare-pdfs" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/prepare-pdfs</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/preparar-pdfs" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/prepare-pdfs" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/firma-escaneada</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/firma-escaneada" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/scanned-signature" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/scanned-signature</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/firma-escaneada" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/scanned-signature" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/glosario</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/glosario" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/glossary" />
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/glossary</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/glosario" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/glossary" />
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/seguridad</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/seguridad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/security" />
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/security</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/seguridad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/security" />
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/aviso-legal</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/aviso-legal" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/legal" />
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/legal</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/aviso-legal" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/legal" />
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/preguntas</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/preguntas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/faq" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/faq</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/preguntas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/faq" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/casos-de-uso/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/use-cases/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/casos-de-uso/gestorias</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/gestorias" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/accountants" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/use-cases/accountants</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/gestorias" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/accountants" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/casos-de-uso/abogados</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/abogados" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/lawyers" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/use-cases/lawyers</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/abogados" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/lawyers" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/casos-de-uso/rrhh</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/rrhh" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/hr" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/use-cases/hr</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/rrhh" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/hr" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/casos-de-uso/administradores-de-fincas</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/administradores-de-fincas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/property-managers" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/use-cases/property-managers</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/administradores-de-fincas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/property-managers" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://fdo.app/es/casos-de-uso/autonomos</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/autonomos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/freelancers" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fdo.app/en/use-cases/freelancers</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://fdo.app/es/casos-de-uso/autonomos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fdo.app/en/use-cases/freelancers" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>

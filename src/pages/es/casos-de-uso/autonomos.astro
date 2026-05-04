@@ -1,0 +1,116 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. para autónomos — facturas y presupuestos firmados rápido";
+const description =
+  "Cuando hay una pila de facturas o presupuestos por mandar, Fdo. firma todos los PDFs sin abrir uno a uno.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{
+    es: "/es/casos-de-uso/autonomos",
+    en: "/en/use-cases/freelancers"
+  }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Casos de uso", url: "/es/casos-de-uso/" },
+      { name: "Autónomos", url: "/es/casos-de-uso/autonomos" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <a href="/es/casos-de-uso/">Casos de uso</a>
+    <span class="crumb-sep">/</span>
+    <span>Autónomos</span>
+  </nav>
+
+  <span class="kicker">Caso de uso · Autónomos</span>
+  <h1>Facturas y presupuestos firmados sin abrir cada PDF.</h1>
+  <p class="lead">
+    Como autónomo o pequeño negocio acabas firmando todo: la factura del mes para cada
+    cliente, presupuestos que se mandan en lote tras una feria, certificados sencillos. La
+    firma escaneada se vuelve un trámite repetitivo que se acumula en la cabeza de la lista
+    de pendientes.
+  </p>
+
+  <section class="section">
+    <h2>El problema</h2>
+    <p>
+      Tu programa de facturación exporta los PDFs a una carpeta. Para mandarlos firmados a
+      cliente —cada vez más empresas piden la factura ya con firma manuscrita escaneada— hay
+      que abrir cada PDF en el visor, colocar la imagen, guardar como, asegurarse de no
+      sobrescribir el original, repetir. Quince facturas son veinte minutos perdidos.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>El flujo con Fdo.</h2>
+    <ol class="steps">
+      <li>
+        <strong>Cargas las facturas o presupuestos del mes.</strong>
+        Generadas por tu programa de facturación, todas a la vez.
+      </li>
+      <li>
+        <strong>Firmas una vez.</strong>
+        Subes una foto de tu firma con fondo claro, o la dibujas con el ratón. La colocas en
+        el recuadro estándar de tu plantilla de factura.
+      </li>
+      <li>
+        <strong>Descargas el ZIP firmado.</strong>
+        Cada PDF mantiene el nombre que le pone tu programa, así que se pueden adjuntar sin
+        renombrar nada.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Sin programa nuevo en el flujo</h2>
+    <p>
+      Fdo. no pide que cambies tu programa de facturación, ni que abras cuenta en un servicio
+      adicional. Es una página web: la abres cuando toca firmar y la cierras cuando has
+      terminado. Si trabajas un mes con quince facturas y otro con tres, no pagas suscripción
+      por algo que usas a ratos.
+    </p>
+    <div class="callout">
+      <p>
+        Tu firma puede quedar guardada en el navegador para la siguiente vez si tú lo decides.
+        Si trabajas en un equipo compartido, basta con no marcar esa opción y la firma se
+        olvida al cerrar la pestaña.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Lo que no es</h2>
+    <p>
+      Fdo. no es facturación electrónica, ni hace de FacturaE, ni firma con tu certificado
+      digital. Lo que hace es colocar una imagen de firma sobre cada PDF, que es lo que cubre
+      el caso normal de la firma simple para clientes. Para presentaciones telemáticas con la
+      Agencia Tributaria sigue haciendo falta tu certificado.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar con tus facturas</a>
+      <a href="/es/como-funciona" class="btn btn-ghost">Ver cómo funciona →</a>
+    </div>
+  </section>
+
+  <nav class="case-nav" aria-label="Navegación entre casos de uso">
+    <a href="/es/casos-de-uso/administradores-de-fincas" class="case-nav-prev">
+      <span class="case-nav-label">← Caso anterior</span>
+      <span class="case-nav-name">Administradores de fincas</span>
+    </a>
+    <a href="/es/casos-de-uso/" class="case-nav-all">Ver todos los casos</a>
+    <span></span>
+  </nav>
+</BaseLayout>

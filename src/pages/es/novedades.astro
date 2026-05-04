@@ -1,0 +1,152 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Novedades — Fdo.";
+const description =
+  "Cambios y mejoras en Fdo. desde su lanzamiento. Notas técnicas honestas, sin lista de ventajas inventada.";
+
+const entries = [
+  {
+    date: "27 abr 2026",
+    version: "0.5",
+    title: "Guías prácticas y reorganización del sitio",
+    items: [
+      "Guía «Cómo escanear bien tu firma» con resolución, formato, transparencia y errores frecuentes.",
+      "Guía «Cómo preparar tus PDFs» con anclaje a texto, plantillas Word y restricciones a evitar.",
+      "Glosario de términos (firma simple/avanzada/reconocida, eIDAS, Autofirma, anclaje, etc.) con TOC.",
+      "Página de seguridad para departamentos de IT corporativa, con CSP recomendada y checklist de auditoría.",
+      "Comparativa con Autofirma y DocuSign / Signaturit en tabla.",
+      "Páginas de contacto, mapa del sitio HTML y aviso legal extendido.",
+      "Footer reorganizado en tres columnas (Producto / Recursos / Información).",
+      "Feeds RSS para el changelog en ES y EN."
+    ]
+  },
+  {
+    date: "20 abr 2026",
+    version: "0.4",
+    title: "Sitio público con páginas de soporte",
+    items: [
+      "Nuevas páginas: «Cómo funciona», «Limitaciones», «Sobre Fdo.», «Preguntas frecuentes», y página por sector en «Casos de uso».",
+      "Versión inglesa de la web pública (la app ya estaba en EN).",
+      "Política de privacidad y aviso legal explicados sin jerga.",
+      "Sitemap, hreflangs por página, datos estructurados (SoftwareApplication, FAQPage, BreadcrumbList).",
+      "Iconos y meta de previsualización para redes."
+    ]
+  },
+  {
+    date: "5 abr 2026",
+    version: "0.3",
+    title: "Anclaje de firma a texto",
+    items: [
+      "Si un PDF contiene un texto reconocible como «Firmado:», la firma se coloca en relación a ese texto en cada documento del lote.",
+      "Pestaña de revisión con miniatura por miniatura para corregir colocaciones desviadas antes de descargar.",
+      "Soporte de PDFs con contraseña de apertura (el descifrado se hace en local)."
+    ]
+  },
+  {
+    date: "12 mar 2026",
+    version: "0.2",
+    title: "Firma vectorial dibujada con ratón",
+    items: [
+      "Modo de dibujo con trazo vectorial para que la firma quede nítida a cualquier tamaño.",
+      "Opción para recordar la firma localmente (en localStorage) entre sesiones, con borrado en un click.",
+      "Mejora del rendimiento al firmar lotes de más de 50 PDFs."
+    ]
+  },
+  {
+    date: "20 feb 2026",
+    version: "0.1",
+    title: "Versión pública inicial",
+    items: [
+      "Primer release público. Carga de PDFs, configuración de firma una vez, descarga del lote firmado en ZIP.",
+      "Procesamiento entero en navegador (pdf.js para visualizar, pdf-lib para escribir el PDF firmado).",
+      "Sin servidor, sin cuenta, sin telemetría."
+    ]
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/novedades", en: "/en/changelog" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Novedades", url: "/es/novedades" }
+    ]}
+  />
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      url: "https://fdo.app/es/novedades",
+      inLanguage: "es-ES",
+      name: "Novedades de Fdo.",
+      description,
+      blogPost: entries.map((e) => ({
+        "@type": "BlogPosting",
+        headline: `v${e.version} — ${e.title}`,
+        datePublished: e.date,
+        url: `https://fdo.app/es/novedades#v${e.version.replace(".", "-")}`,
+        author: { "@type": "Organization", name: "Fdo." }
+      }))
+    })}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Novedades</span>
+  </nav>
+
+  <span class="kicker">Novedades</span>
+  <h1>Lo que ha cambiado y cuándo.</h1>
+  <p class="lead">
+    No hay calendario fijo de releases. Cuando algo se mejora o se corrige, queda anotado
+    aquí con la fecha y una descripción corta de qué cambió. Las versiones más recientes
+    arriba.
+  </p>
+
+  <ul class="changelog-list">
+    {entries.map((e) => (
+      <li>
+        <div class="cl-date">
+          {e.date}
+          <span class="cl-version">v{e.version}</span>
+        </div>
+        <div class="cl-body">
+          <h3>{e.title}</h3>
+          <ul>
+            {e.items.map((it) => <li>{it}</li>)}
+          </ul>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <section class="section">
+    <h2>Suscripción</h2>
+    <p>
+      Hay un <a href="/feed-es.xml">feed RSS</a> con cada nueva entrada. Pégalo en tu
+      lector y te enteras sin tener que volver aquí.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Avisos</h2>
+    <p>
+      Si depende del comportamiento exacto de una versión concreta —por ejemplo, en un
+      flujo automatizado dentro de tu empresa— escribe a
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a> y se documenta antes de cualquier
+      cambio que pueda romper ese flujo.
+    </p>
+  </section>
+</BaseLayout>

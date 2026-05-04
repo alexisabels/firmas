@@ -1,0 +1,100 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Site map — Fdo.";
+const description =
+  "Every page of Fdo. on a single list, grouped by section.";
+
+const sections = [
+  {
+    heading: "Product",
+    links: [
+      { href: "/en/", label: "Home" },
+      { href: "/en/app", label: "Open app" },
+      { href: "/en/how-it-works", label: "How it works" },
+      { href: "/en/limitations", label: "Limitations" },
+      { href: "/en/comparison", label: "Comparison with other tools" },
+      { href: "/en/faq", label: "FAQ" },
+      { href: "/en/scanned-signature", label: "Guide: scanning your signature" },
+      { href: "/en/prepare-pdfs", label: "Guide: preparing your PDFs" },
+      { href: "/en/glossary", label: "Glossary" }
+    ]
+  },
+  {
+    heading: "Use cases",
+    links: [
+      { href: "/en/use-cases/", label: "All use cases" },
+      { href: "/en/use-cases/accountants", label: "Accountants" },
+      { href: "/en/use-cases/lawyers", label: "Lawyers" },
+      { href: "/en/use-cases/hr", label: "Human resources" },
+      { href: "/en/use-cases/property-managers", label: "Property managers" },
+      { href: "/en/use-cases/freelancers", label: "Freelancers" }
+    ]
+  },
+  {
+    heading: "About Fdo.",
+    links: [
+      { href: "/en/about", label: "About Fdo." },
+      { href: "/en/changelog", label: "Changelog" },
+      { href: "/en/roadmap", label: "Roadmap" },
+      { href: "/en/security", label: "Security and architecture" },
+      { href: "/en/privacy", label: "Privacy" },
+      { href: "/en/legal", label: "Legal notice" },
+      { href: "/en/contact", label: "Contact" }
+    ]
+  },
+  {
+    heading: "Spanish version",
+    links: [{ href: "/es/", label: "Versión en español" }]
+  },
+  {
+    heading: "Other resources",
+    links: [
+      { href: "/feed-en.xml", label: "RSS changelog feed" },
+      { href: "/sitemap.xml", label: "sitemap.xml (for search engines)" },
+      { href: "/humans.txt", label: "humans.txt" },
+      { href: "/.well-known/security.txt", label: "security.txt" }
+    ]
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/mapa-del-sitio", en: "/en/sitemap" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Site map", url: "/en/sitemap" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Site map</span>
+  </nav>
+
+  <span class="kicker">Site map</span>
+  <h1>Every page, on one list.</h1>
+  <p class="lead">
+    If you got here from a search engine, from an old link, or because you got lost,
+    below is everything that lives on fdo.app, grouped.
+  </p>
+
+  {sections.map((s) => (
+    <section class="section">
+      <h2>{s.heading}</h2>
+      <ul>
+        {s.links.map((l) => (
+          <li><a href={l.href}>{l.label}</a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>

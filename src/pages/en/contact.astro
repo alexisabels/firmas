@@ -1,0 +1,111 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Contact — Fdo.";
+const description =
+  "How to get in touch with Fdo.: email, response time and what kinds of messages get answered.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/contacto", en: "/en/contact" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Contact", url: "/en/contact" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Contact</span>
+  </nav>
+
+  <span class="kicker">Contact</span>
+  <h1>The inbox is read by a person who replies.</h1>
+  <p class="lead">
+    Fdo. has no contact form, no chatbot, no support queue. Just an email that the
+    person maintaining the project reads. This page sums up how to write so the reply
+    is useful.
+  </p>
+
+  <section class="section">
+    <h2>Email</h2>
+    <p>
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a> — for anything general: questions,
+      suggestions, use cases, integrations.
+    </p>
+    <p>
+      <a href="mailto:seguridad@fdo.app">seguridad@fdo.app</a> — for security reports.
+      More detail on the <a href="/en/security">security page</a> and in the
+      <a href="/.well-known/security.txt">security.txt</a>.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Response time</h2>
+    <dl class="detail">
+      <dt>Business day</dt>
+      <dd>Same day. If you write in the morning, usually before the afternoon.</dd>
+      <dt>Weekends and holidays</dt>
+      <dd>The next business day.</dd>
+      <dt>August</dt>
+      <dd>Up to 5 days. It's Spain, August is August.</dd>
+      <dt>Security reports</dt>
+      <dd>Acknowledgement within 24h, also on weekends.</dd>
+    </dl>
+  </section>
+
+  <section class="section">
+    <h2>What to put in the email</h2>
+    <p>Replies come faster and more useful if the email makes clear:</p>
+    <ul>
+      <li><strong>What for:</strong> professional (firm, office, HR) or personal.</li>
+      <li><strong>What's happening or what you want:</strong> if it's a bug, the steps to
+        reproduce and the browser. If a suggestion, the real case behind it.</li>
+      <li><strong>Approximate volume:</strong> how many PDFs, how often. Helps to
+        prioritise.</li>
+    </ul>
+    <p>
+      No template needed — a plain email works. The only ask: don't send real PDFs with
+      personal data as attachments. If a specific PDF is the problem, send a sanitised
+      one with made-up data.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Languages</h2>
+    <p>
+      Spanish, Catalan, English. If you write in another language, you'll get a reply —
+      but in one of these three after going through a translator.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>What <em>doesn't</em> get a reply</h2>
+    <ul>
+      <li>SEO pitches, link-building, marketing agencies.</li>
+      <li>Offers to "scale the business" with investment.</li>
+      <li>Outsourcing spam.</li>
+    </ul>
+    <p>
+      Not out of unfriendliness — they just don't apply: Fdo. is a small, self-managed
+      project not chasing aggressive growth.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Postal address</h2>
+    <p>
+      If you need the operator's postal address for a formal procedure (data processing
+      agreement, GDPR, etc.), ask for it by email and you'll get it in the reply. It is
+      not published openly to avoid physical-mail spam.
+    </p>
+  </section>
+</BaseLayout>

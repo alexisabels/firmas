@@ -1,0 +1,141 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Limitaciones — Fdo.";
+const description =
+  "Lo que Fdo. no hace bien o no hace en absoluto: PDFs cifrados, lotes muy grandes en móvil, firmas con certificado, etc.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/limitaciones", en: "/en/limitations" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Limitaciones", url: "/es/limitaciones" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Limitaciones</span>
+  </nav>
+
+  <span class="kicker">Limitaciones</span>
+  <h1>Lo que Fdo. no hace, o hace mal.</h1>
+  <p class="lead">
+    Antes de adoptar una herramienta para un flujo recurrente, conviene saber dónde se
+    rompe. Esta página recoge los casos donde Fdo. no es la opción correcta — bien porque
+    no está pensado para ello, bien porque otra herramienta lo hace mejor.
+  </p>
+
+  <section class="section">
+    <h2>No es firma electrónica reconocida</h2>
+    <p>
+      Fdo. coloca una imagen de firma sobre el PDF: una firma simple. No usa tu certificado
+      digital ni equivale a la firma cualificada según eIDAS. Para presentaciones en sedes
+      electrónicas (Agencia Tributaria, Seguridad Social, ayuntamientos, LexNET, etc.)
+      necesitas
+      <a href="https://firmaelectronica.gob.es/Firma/es/Inicio.html" rel="noopener noreferrer" target="_blank">Autofirma</a>
+      u otra herramienta de firma electrónica reconocida.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Los lotes muy grandes en móvil van apretados</h2>
+    <p>
+      Procesar PDFs es trabajo de CPU y memoria. En un portátil moderno cien PDFs de
+      varios MB se firman en un par de minutos. En un móvil de gama media puedes encontrar
+      que la pestaña se queda sin memoria con lotes grandes, o que el procesamiento es
+      lento. Para volúmenes grandes, mejor desde un ordenador.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>PDFs cifrados con permisos de edición restringidos</h2>
+    <p>
+      Si un PDF llega con cifrado de propietario que prohíbe modificar el documento, Fdo.
+      no fuerza la restricción: avisa con un mensaje y deja ese archivo sin firmar. Lo
+      correcto es regenerar el PDF sin esas restricciones, no saltárselas.
+    </p>
+    <p>
+      Si tiene contraseña de apertura, Fdo. te la pide y procesa el PDF si es correcta. La
+      contraseña no se manda a ningún sitio: se usa para descifrar en local.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>No hay flujo de aprobación multi-firma</h2>
+    <p>
+      Fdo. asume que tú firmas (con tu firma) un lote de PDFs. No es un sistema donde se
+      manda un documento a varias personas para que firmen secuencialmente con
+      seguimiento, ni gestiona estados como «pendiente de firma», «aceptado», «rechazado».
+      Para eso existen plataformas específicas con auditoría como Signaturit, DocuSign u
+      otras de firma avanzada.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Anclaje a texto: heurístico, no infalible</h2>
+    <p>
+      La opción de colocar la firma anclada a un texto («Firmado:», por ejemplo) busca ese
+      string en el PDF y posiciona la firma en relación a él. Si el PDF tiene el texto en
+      otra tipografía o el OCR de un escaneado tiene errores, el ancla puede caer
+      desplazado. La pestaña de revisión permite ver miniatura por miniatura antes de
+      descargar y corregir lo que haga falta.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Calidad de la imagen de firma importa</h2>
+    <p>
+      Una foto del móvil sobre un papel con cuadros se verá tal cual: con cuadros y luz
+      ambiente. Para un resultado limpio:
+    </p>
+    <ul>
+      <li>Escanear la firma a 300 dpi sobre folio blanco liso.</li>
+      <li>Guardar como PNG con fondo transparente (Fdo. ofrece una opción para recortar
+        automáticamente el blanco).</li>
+      <li>Si dibujas con ratón o trackpad, usar el modo «vectorial» que ofrece la app:
+        nítida a cualquier tamaño.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>No procesa PDFs no estándar</h2>
+    <p>
+      Algunos PDFs «raros» pueden dar problemas: PDFs construidos como una sola imagen
+      escaneada sin texto, PDFs con formularios complejos (XFA), PDFs con firmas digitales
+      previas que invalidarían al añadir la imagen. Fdo. avisa cuando detecta uno de estos
+      casos y deja ese archivo sin tocar.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Sin sincronización entre dispositivos</h2>
+    <p>
+      Si recuerdas tu firma, se guarda en el navegador de ese dispositivo y sólo en ese.
+      Cambiar de portátil implica volver a configurarla. Es una decisión consciente: no
+      hay servicio de cuenta porque no hay servidor con tus datos.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>¿Sigue siendo lo que necesitas?</h2>
+    <p>
+      Para casos de firma simple en lote, en un ordenador, sobre PDFs estándar generados
+      por programas de gestión: sí. Para presentaciones legales con firma reconocida o
+      flujos colaborativos con seguimiento: no — usa la herramienta apropiada.
+    </p>
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar la app</a>
+      <a href="/es/preguntas" class="btn btn-ghost">Preguntas frecuentes →</a>
+    </div>
+  </section>
+</BaseLayout>

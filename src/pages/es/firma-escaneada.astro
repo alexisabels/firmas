@@ -1,0 +1,176 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Cómo escanear bien tu firma — Fdo.";
+const description =
+  "Guía práctica para conseguir una imagen de firma limpia: papel, escáner o móvil, resolución, formato, fondo transparente. Cómo evitar la firma sobre cuadrícula a 72 dpi.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/firma-escaneada", en: "/en/scanned-signature" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Firma escaneada", url: "/es/firma-escaneada" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Firma escaneada</span>
+  </nav>
+
+  <span class="kicker">Guía práctica</span>
+  <h1>Cómo escanear bien tu firma.</h1>
+  <p class="lead">
+    La calidad de la imagen de firma se nota mucho en el PDF firmado. Una foto del móvil
+    sobre una libreta cuadriculada da un resultado feo y poco profesional. Con cinco
+    minutos y los pasos de abajo se consigue una firma vectorial-feeling que sirve para
+    el resto de tu carrera.
+  </p>
+
+  <section class="section">
+    <span class="kicker">Paso 1</span>
+    <h2>El papel</h2>
+    <p>
+      Usa un folio blanco liso, sin cuadros, sin pauta, sin logos. Tamaño A4 está bien.
+      Que esté limpio: la mancha de café del desayuno aparece en la firma escaneada con
+      la misma intensidad que la tinta.
+    </p>
+    <ul>
+      <li>Folio blanco DIN A4, gramaje normal (80 g/m²).</li>
+      <li>Bolígrafo o rotulador de tinta densa. Mejor negro o azul oscuro; los azul claro
+        se pierden al escanear.</li>
+      <li>Firma en grande — el doble del tamaño que firmarías en un documento normal. Eso
+        permite reducirla luego sin perder definición.</li>
+      <li>Puedes hacer 4 o 5 firmas en el mismo folio y elegir la que mejor te salga.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Paso 2</span>
+    <h2>Capturar la imagen</h2>
+    <h3>Con escáner (mejor opción)</h3>
+    <p>
+      Si tienes acceso a un escáner doméstico o de oficina, úsalo. Configura:
+    </p>
+    <dl class="detail">
+      <dt>Resolución</dt>
+      <dd>300 dpi mínimo. 600 dpi si tu firma tiene detalle fino.</dd>
+      <dt>Modo color</dt>
+      <dd>Color o escala de grises. Blanco y negro puro pierde el matiz del trazo.</dd>
+      <dt>Formato</dt>
+      <dd>PNG si el escáner lo permite; si no, TIFF. Evita JPG: los bordes se difuminan.</dd>
+    </dl>
+
+    <h3>Con móvil (alternativa rápida)</h3>
+    <p>
+      Si usas el móvil, hazlo bien:
+    </p>
+    <ul>
+      <li>Luz natural junto a una ventana, sin sombras del cuerpo o del móvil.</li>
+      <li>Móvil paralelo al folio, no en ángulo.</li>
+      <li>Modo «Documento» de la cámara (si lo tiene), que recorta y aplana.</li>
+      <li>Apps como <em>Microsoft Lens</em> o <em>Adobe Scan</em> hacen este trabajo
+        razonablemente bien y exportan PNG.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Paso 3</span>
+    <h2>Quitar el fondo blanco</h2>
+    <p>
+      Una firma sobre fondo blanco se ve mal cuando se coloca sobre un PDF que tiene
+      sombreados o bordes. Lo ideal es que el fondo sea transparente, dejando sólo el
+      trazo de la firma visible.
+    </p>
+    <p>
+      Tres formas de conseguirlo:
+    </p>
+    <ol class="steps">
+      <li>
+        <strong>En Fdo. mismo.</strong>
+        Al subir la imagen, hay una opción «recortar fondo blanco automáticamente». Para
+        firmas escaneadas decentemente funciona en el 90% de los casos.
+      </li>
+      <li>
+        <strong>En GIMP (gratuito).</strong>
+        Abrir la imagen, Capa → Transparencia → Color a alfa, elegir blanco, ajustar el
+        umbral. Exportar como PNG.
+      </li>
+      <li>
+        <strong>En herramientas web.</strong>
+        <a href="https://www.remove.bg/" rel="noopener noreferrer" target="_blank">remove.bg</a> y similares funcionan, pero suben tu firma a su servidor, que es exactamente lo que Fdo. evita. Mejor usar la opción local.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Paso 4</span>
+    <h2>Guardar y verificar</h2>
+    <p>
+      Guarda el archivo final como <code>firma.png</code> en una carpeta donde lo
+      encuentres después. Antes de usarlo, ábrelo y comprueba:
+    </p>
+    <ul>
+      <li>El fondo es transparente (no blanco).</li>
+      <li>El trazo es nítido — al hacer zoom no se ven cuadraditos pixelados.</li>
+      <li>No hay manchas, sombras ni texto suelto del folio en el que firmaste.</li>
+      <li>El recorte deja un margen pequeño alrededor de la firma, no pega con los
+        bordes.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Alternativa: dibujar directamente en Fdo.</h2>
+    <p>
+      Si todo esto suena a mucho lío, la app permite dibujar la firma con ratón o
+      trackpad. El resultado es vectorial — nítido a cualquier tamaño — y se hace en
+      diez segundos. La pega es que dibujar tu firma con ratón requiere unas cuantas
+      pruebas para que parezca natural.
+    </p>
+    <div class="callout">
+      <p>
+        En tablets con lápiz óptico (iPad, Surface, Wacom), dibujar la firma con el
+        lápiz da un resultado prácticamente indistinguible de una firma escaneada. Si
+        tienes uno, ese es el camino más limpio.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Errores frecuentes</h2>
+    <ul>
+      <li><strong>Foto del móvil sin más.</strong> JPG con compresión, sombras del
+        cuerpo, contraste bajo. Mejor escáner o app de escaneo.</li>
+      <li><strong>Firma sobre cuadrícula.</strong> Las líneas de la libreta aparecen
+        con la firma. Repetir sobre folio liso.</li>
+      <li><strong>Bolígrafo de tinta clara.</strong> Al escanear queda gris pálido, casi
+        invisible sobre el PDF. Usar bolígrafo de tinta densa o rotulador fino.</li>
+      <li><strong>Firma demasiado pequeña.</strong> Al escalarla en el PDF se pixela.
+        Hacer la firma original en grande.</li>
+      <li><strong>JPG con fondo blanco.</strong> El blanco se nota cuando el PDF tiene
+        un fondo distinto al blanco puro. Convertir a PNG con transparencia.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Una vez la tienes, en Fdo.</h2>
+    <p>
+      Subes el PNG la primera vez, marcas «recordar firma» si quieres tenerla disponible
+      para futuras sesiones, y a partir de ahí cada lote sólo necesita que cargues los
+      PDFs y descargues. La firma como tal no la vuelves a tocar.
+    </p>
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar con tu firma</a>
+      <a href="/es/preguntas" class="btn btn-ghost">Preguntas frecuentes →</a>
+    </div>
+  </section>
+</BaseLayout>

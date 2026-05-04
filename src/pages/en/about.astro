@@ -1,0 +1,98 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "About Fdo. — Why this tool exists";
+const description =
+  "Where Fdo. comes from, who maintains it, how it sustains itself, and why it doesn't aim to be just another SaaS.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/sobre", en: "/en/about" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "About Fdo.", url: "/en/about" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>About Fdo.</span>
+  </nav>
+
+  <span class="kicker">About Fdo.</span>
+  <h1>A small tool that does one thing well.</h1>
+  <p class="lead">
+    Fdo. comes out of a mundane observation: in many offices, someone signs by hand — a
+    scanned image, not a certificate — twenty or forty identical PDFs at the end of every
+    month. And that someone is usually a busy person clicking through them one by one.
+  </p>
+
+  <section class="section">
+    <h2>Where it comes from</h2>
+    <p>
+      The trigger was a conversation with a clerk at an accounting practice who was signing
+      eighty year-end certificates. She tried three online tools: one required signing up,
+      another uploaded the files to its own servers (with client tax data on them) and the
+      third worked one file at a time. None of them did the obvious thing: "load all of
+      them, set up the signature once, download them signed".
+    </p>
+    <p>
+      Fdo. is that obvious thing. No server receiving the files, no account, no per-file
+      limits. The boring part — processing the PDF — is done by your browser using two
+      open-source libraries.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>How it sustains itself</h2>
+    <p>
+      Today Fdo. is maintained as a personal project. Real costs are low: static hosting
+      and the domain. There are no servers processing documents, no database to maintain,
+      no 24/7 support team.
+    </p>
+    <p>
+      If at some point the tool grows enough to need a more professional version —
+      integration with document systems, team accounts, direct support — there will be a
+      paid option for whoever needs it. The free version you see today will keep working
+      as it does now.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>What it <em>isn't</em> trying to be</h2>
+    <ul>
+      <li>A qualified electronic signature platform (that is what national e-signature
+        tools already do).</li>
+      <li>A document management system with approval workflows.</li>
+      <li>A tool that collects data to train models. The privacy page swears it and the
+        design enforces it: files do not leave your browser.</li>
+      <li>A SaaS with onboarding, paywall, a cookie banner we don't need and a newsletter
+        nobody asked for.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Who is behind it</h2>
+    <p>
+      One person develops and maintains Fdo. The replies to
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a> are written personally. If you have an
+      interesting use case, a critique, or want to share how you use it at work, write in —
+      the reply usually comes the next business day.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try the app</a>
+      <a href="/en/faq" class="btn btn-ghost">FAQ →</a>
+    </div>
+  </section>
+</BaseLayout>

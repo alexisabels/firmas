@@ -1,0 +1,120 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. para abogados — firmar contratos y escritos en lote";
+const description =
+  "Cuando llega el momento de firmar varios contratos o escritos relacionados, Fdo. coloca la firma sobre todos los PDFs de una sola vez.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{
+    es: "/es/casos-de-uso/abogados",
+    en: "/en/use-cases/lawyers"
+  }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Casos de uso", url: "/es/casos-de-uso/" },
+      { name: "Abogados", url: "/es/casos-de-uso/abogados" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <a href="/es/casos-de-uso/">Casos de uso</a>
+    <span class="crumb-sep">/</span>
+    <span>Abogados</span>
+  </nav>
+
+  <span class="kicker">Caso de uso · Abogados</span>
+  <h1>Firmar contratos y escritos repartidos entre varios expedientes.</h1>
+  <p class="lead">
+    Un despacho mediano firma a diario contratos, otrosíes, copias certificadas, escritos
+    para clientes que luego van con presentación telemática separada. Cuando todo eso se
+    acumula al final del día, abrirlo de uno en uno es media hora que no se factura.
+  </p>
+
+  <section class="section">
+    <h2>El problema</h2>
+    <p>
+      Los PDFs vienen de varios sitios: el procesador de textos del despacho, plantillas que
+      manda el cliente, escaneados que llegan firmados por la otra parte y necesitan la firma
+      del letrado. La posición de la firma cambia de unos a otros (algunos llevan recuadro
+      explícito, otros sólo «Fdo.:» al final), pero el gesto se repite muchas veces al día.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>El flujo con Fdo.</h2>
+    <ol class="steps">
+      <li>
+        <strong>Agrupas los PDFs por tipo.</strong>
+        Por ejemplo: todos los contratos del expediente del cliente A, todas las copias
+        certificadas del expediente B.
+      </li>
+      <li>
+        <strong>Cargas el grupo y anclas la firma.</strong>
+        Si todos los documentos llevan «Fdo.:», Fdo. detecta el texto y coloca la firma
+        encima en la posición correcta de cada uno, aunque la última página varíe.
+      </li>
+      <li>
+        <strong>Repites para el siguiente grupo o lo descargas todo a la vez.</strong>
+        Los PDFs firmados conservan el nombre original, así que el archivo del expediente
+        sigue intacto.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Confidencialidad</h2>
+    <p>
+      Los PDFs no salen del navegador. No suben a un servidor, no quedan en logs de una
+      plataforma de terceros, no aparecen en el historial de ninguna herramienta SaaS. Esto
+      importa especialmente en escritos que contienen datos sensibles, secreto profesional o
+      información protegida.
+    </p>
+    <div class="callout">
+      <p>
+        El navegador procesa todo en local. Si tu despacho tiene una política de no enviar
+        documentación a servicios cloud no aprobados, Fdo. encaja: la página se sirve, el
+        navegador hace el trabajo y los PDFs no salen del equipo.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Lo que no es</h2>
+    <p>
+      Fdo. coloca firma simple. Para presentaciones telemáticas en LexNET o en sedes que
+      exigen firma electrónica reconocida, el certificado del colegiado (ACA o equivalente)
+      sigue siendo el camino. Fdo. cubre todo lo demás: copias para clientes, contratos
+      privados, escritos internos, anexos firmados que después se digitalizan junto al
+      original.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar con un expediente</a>
+      <a href="/es/como-funciona" class="btn btn-ghost">Ver cómo funciona →</a>
+    </div>
+  </section>
+
+  <nav class="case-nav" aria-label="Navegación entre casos de uso">
+    <a href="/es/casos-de-uso/gestorias" class="case-nav-prev">
+      <span class="case-nav-label">← Caso anterior</span>
+      <span class="case-nav-name">Gestorías</span>
+    </a>
+    <a href="/es/casos-de-uso/" class="case-nav-all">Ver todos los casos</a>
+    <a href="/es/casos-de-uso/rrhh" class="case-nav-next">
+      <span class="case-nav-label">Caso siguiente →</span>
+      <span class="case-nav-name">Recursos humanos</span>
+    </a>
+  </nav>
+</BaseLayout>

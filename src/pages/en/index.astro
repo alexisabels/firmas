@@ -1,0 +1,146 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Fdo. — Sign multiple PDFs in your browser";
+const description =
+  "Place your signature on many PDFs at once. Runs in your browser: files never leave your device.";
+
+const useCases = [
+  {
+    href: "/en/use-cases/accountants",
+    name: "Accountants",
+    desc: "Sign batches of client documents in a single sitting instead of one by one."
+  },
+  {
+    href: "/en/use-cases/lawyers",
+    name: "Lawyers",
+    desc: "Sign contracts and filings spread across several case files."
+  },
+  {
+    href: "/en/use-cases/hr",
+    name: "Human resources",
+    desc: "Sign payslips and employment contracts each month without opening each file."
+  },
+  {
+    href: "/en/use-cases/property-managers",
+    name: "Property managers",
+    desc: "Sign meeting minutes and notices for every building you manage."
+  },
+  {
+    href: "/en/use-cases/freelancers",
+    name: "Freelancers",
+    desc: "Sign invoices and quotes without launching a separate viewer for each one."
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/", en: "/en/" }}
+>
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://fdo.app/#website",
+          name: "Fdo.",
+          url: "https://fdo.app/",
+          inLanguage: "en",
+          description
+        },
+        {
+          "@type": "SoftwareApplication",
+          name: "Fdo.",
+          url: "https://fdo.app/en/app",
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Web",
+          inLanguage: "en",
+          description: "Sign multiple PDFs in your browser. Files never leave your device.",
+          offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" }
+        }
+      ]
+    })}
+  />
+  <section class="hero">
+    <span class="kicker">Batch PDF signing</span>
+    <h1>Sign many PDFs without opening them one at a time.</h1>
+    <p class="lead">
+      If you sign a lot of similar PDFs — contracts, invoices, payslips, minutes — you usually
+      open them one by one, place the signature, export, repeat. Fdo. does it in one pass: load
+      every PDF, configure the signature once, download them signed.
+    </p>
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Open app</a>
+      <a href="/en/how-it-works" class="btn btn-ghost">See how it works →</a>
+      <span class="cta-aside">No sign-up · No install</span>
+    </div>
+  </section>
+
+  <section class="section" id="privacy">
+    <span class="kicker">Privacy</span>
+    <h2>Nobody can read your PDFs. Not even us.</h2>
+    <p>
+      This is the important part. Your files never leave your device: they are not uploaded to
+      any server, do not pass through the cloud, are not logged anywhere. Even we could not
+      read them if we wanted to, because they never reach anywhere we can see.
+    </p>
+    <p>
+      The page you are reading is static. All the signing work is done by your own browser,
+      with code that runs on your computer. When you download the signed PDF, you download it
+      from your device's memory, not from the internet.
+    </p>
+    <p>
+      You can disconnect from the network after the app loads and still sign your PDFs. That
+      is the simplest proof that nothing is being sent anywhere.
+    </p>
+    <p>
+      <a href="/en/privacy">How data is processed, in detail →</a>
+    </p>
+  </section>
+
+  <section class="section" id="how-it-works">
+    <span class="kicker">The flow</span>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <strong>Load the PDFs.</strong>
+        Drag them into the browser or pick them from disk. One or a hundred — same flow.
+      </li>
+      <li>
+        <strong>Set up the signature once.</strong>
+        Upload a signature image or draw it with the mouse. Decide which page and where it
+        should appear.
+      </li>
+      <li>
+        <strong>Download everything signed.</strong>
+        Each PDF is processed on your device and downloaded already signed, as a ZIP or one
+        by one.
+      </li>
+    </ol>
+    <p>
+      <a href="/en/how-it-works">See the process step by step, with the technical details →</a>
+    </p>
+  </section>
+
+  <section class="section" id="use-cases">
+    <span class="kicker">Who it's for</span>
+    <h2>Use cases</h2>
+    <p class="note">People who sign a lot of similar PDFs usually end up looking for this.</p>
+    <ul class="use-case-list">
+      {useCases.map((uc) => (
+        <li>
+          <span class="uc-name"><a href={uc.href}>{uc.name}</a></span>
+          <p class="uc-desc">{uc.desc}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+</BaseLayout>

@@ -1,0 +1,113 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Contacto — Fdo.";
+const description =
+  "Cómo contactar con Fdo.: correo, tiempo de respuesta y qué tipo de mensajes contestamos.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/contacto", en: "/en/contact" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Contacto", url: "/es/contacto" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Contacto</span>
+  </nav>
+
+  <span class="kicker">Contacto</span>
+  <h1>El correo lo lee y contesta una persona.</h1>
+  <p class="lead">
+    Fdo. no tiene formulario de contacto, ni chat con bot, ni cola de soporte. Sólo un
+    correo que lee la persona que mantiene el proyecto. Esta página resume cómo escribirle
+    para que la respuesta sea útil.
+  </p>
+
+  <section class="section">
+    <h2>Correo</h2>
+    <p>
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a> — para todo lo general: dudas,
+      sugerencias, casos de uso, integraciones.
+    </p>
+    <p>
+      <a href="mailto:seguridad@fdo.app">seguridad@fdo.app</a> — para reportes de
+      seguridad. Más detalle en la
+      <a href="/es/seguridad">página de seguridad</a> y en el
+      <a href="/.well-known/security.txt">security.txt</a>.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Tiempo de respuesta</h2>
+    <dl class="detail">
+      <dt>Día laborable</dt>
+      <dd>El mismo día. Si escribes por la mañana, normalmente antes de la tarde.</dd>
+      <dt>Fines de semana y festivos</dt>
+      <dd>El siguiente día laborable.</dd>
+      <dt>Agosto</dt>
+      <dd>Hasta 5 días. Es España y agosto es agosto.</dd>
+      <dt>Reportes de seguridad</dt>
+      <dd>Acuse de recibo en menos de 24h, también en fin de semana.</dd>
+    </dl>
+  </section>
+
+  <section class="section">
+    <h2>Qué cuenta en el correo</h2>
+    <p>Las respuestas son más rápidas y útiles si el correo deja claro:</p>
+    <ul>
+      <li><strong>Para qué uso:</strong> profesional (gestoría, despacho, RR. HH.) o
+        personal.</li>
+      <li><strong>Qué pasa o qué quieres:</strong> si es un bug, los pasos para
+        reproducirlo y el navegador. Si es una sugerencia, el caso real que la motiva.</li>
+      <li><strong>Volumen aproximado:</strong> cuántos PDFs, con qué frecuencia. Ayuda a
+        priorizar.</li>
+    </ul>
+    <p>
+      No hace falta plantilla ni formato — un correo escrito normal funciona. Lo único
+      que pedimos es no mandar PDFs reales con datos personales como adjunto: si es un
+      problema de un PDF concreto, mejor un PDF de prueba con datos inventados.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Idiomas</h2>
+    <p>
+      Castellano, catalán, inglés. Si escribes en otro idioma, llegará la respuesta — pero
+      en uno de estos tres tras pasarla por traductor.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Qué <em>no</em> contestamos</h2>
+    <ul>
+      <li>Propuestas de SEO, link-building, agencias de marketing.</li>
+      <li>Ofertas para «escalar el negocio» con inversión.</li>
+      <li>Spam de outsourcing.</li>
+    </ul>
+    <p>
+      No es por antipatía, es que no aplican: Fdo. es un proyecto pequeño y autogestionado,
+      no busca crecimiento agresivo.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Dirección postal</h2>
+    <p>
+      Si necesitas la dirección postal del titular del servicio para algún trámite formal
+      (contrato de encargado de tratamiento, RGPD, etc.), pídela en el correo y se manda
+      en respuesta. No la publicamos en abierto para evitar el spam de contacto físico.
+    </p>
+  </section>
+</BaseLayout>

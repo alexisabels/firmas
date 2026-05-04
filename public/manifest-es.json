@@ -1,0 +1,39 @@
+{
+  "name": "Fdo. — Firmar PDFs en lote",
+  "short_name": "Fdo.",
+  "description": "Firma varios PDFs en tu navegador. Los archivos no salen del dispositivo.",
+  "lang": "es-ES",
+  "dir": "ltr",
+  "start_url": "/es/app",
+  "scope": "/es/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#1d5f5c",
+  "background_color": "#ffffff",
+  "categories": ["productivity", "business", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.svg",
+      "sizes": "180x180",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Abrir app",
+      "short_name": "App",
+      "url": "/es/app"
+    },
+    {
+      "name": "Cómo funciona",
+      "url": "/es/como-funciona"
+    }
+  ]
+}

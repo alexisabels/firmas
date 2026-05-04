@@ -1,0 +1,89 @@
+---
+import "@fontsource-variable/inter";
+import "../styles/base.css";
+
+const title = "404 — Fdo.";
+const description = "Página no encontrada · Page not found";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
+    <link rel="alternate" hreflang="es" href="/es/" />
+    <link rel="alternate" hreflang="en" href="/en/" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/es/" class="brand" aria-label="Fdo.">Fdo<span class="brand-dot">.</span></a>
+        <nav aria-label="Idioma">
+          <a href="/es/">ES</a>
+          <a href="/en/" class="nav-lang">EN</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <span class="kicker" style="color: var(--err);">Error 404</span>
+        <h1>Esta página no existe.</h1>
+        <p class="lead">
+          La URL que has pedido no corresponde a ninguna página de Fdo. Puede que el enlace
+          esté mal escrito, que la página haya cambiado de sitio, o que hayas llegado aquí
+          desde un atajo guardado de hace tiempo.
+        </p>
+
+        <div class="cta-row">
+          <a href="/es/" class="btn btn-primary">Volver al inicio</a>
+          <a href="/es/app" class="btn btn-ghost">Abrir la app →</a>
+          <a href="/es/mapa-del-sitio" class="btn btn-ghost">Mapa del sitio →</a>
+        </div>
+
+        <hr />
+
+        <p style="color: var(--text-muted); font-size: 14px;">
+          The page you requested does not exist. Try going to the
+          <a href="/en/">English homepage</a> or
+          <a href="/en/app">opening the app</a>.
+        </p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <a href="/es/" class="brand">Fdo<span class="brand-dot">.</span></a>
+          <p>Firma varios PDFs en tu navegador.</p>
+        </div>
+        <div class="footer-cols">
+          <nav aria-label="Producto">
+            <h4>Producto</h4>
+            <ul>
+              <li><a href="/es/como-funciona">Cómo funciona</a></li>
+              <li><a href="/es/casos-de-uso/">Casos de uso</a></li>
+              <li><a href="/es/app">Abrir app</a></li>
+            </ul>
+          </nav>
+          <div>
+            <h4>Información</h4>
+            <ul>
+              <li><a href="/es/privacidad">Privacidad</a></li>
+              <li><a href="/es/aviso-legal">Aviso legal</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-meta">
+          <span>© Fdo.</span>
+          <span><a href="/es/">ES</a><span class="lang-sep">·</span><a href="/en/">EN</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

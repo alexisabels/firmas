@@ -1,0 +1,204 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Glosario — Fdo.";
+const description =
+  "Términos que aparecen en Fdo. y en cualquier conversación sobre firma de PDFs: firma simple, avanzada y reconocida; eIDAS, FNMT, Autofirma, anclaje a texto, localStorage.";
+
+const terms = [
+  {
+    id: "firma-simple",
+    term: "Firma simple",
+    body: [
+      "Una imagen de tu firma colocada sobre un PDF, sin certificado digital ni autenticación adicional. Es lo que hace Fdo.",
+      "Tiene validez en muchos contextos privados y comerciales (contratos entre empresas, presupuestos, certificados internos), pero no es la firma exigida por la administración pública para trámites telemáticos."
+    ]
+  },
+  {
+    id: "firma-avanzada",
+    term: "Firma electrónica avanzada",
+    body: [
+      "Una firma vinculada únicamente al firmante, capaz de identificarlo y creada con medios bajo su control exclusivo (típicamente OTP por SMS, vídeo-identificación o un certificado en la nube).",
+      "Plataformas como DocuSign, Signaturit o Adobe Sign suelen ofrecer firma avanzada con audit trail completo. Útil cuando hace falta dejar constancia de quién firmó, cuándo y desde dónde."
+    ]
+  },
+  {
+    id: "firma-reconocida",
+    term: "Firma electrónica reconocida (cualificada)",
+    body: [
+      "Firma avanzada hecha con un certificado cualificado emitido por un prestador de servicios autorizado. Equivale legalmente a la firma manuscrita.",
+      "Es la que exige la administración pública española para sedes electrónicas (Agencia Tributaria, Seguridad Social, ayuntamientos, justicia). Se hace con Autofirma u otras herramientas oficiales."
+    ]
+  },
+  {
+    id: "eidas",
+    term: "eIDAS",
+    body: [
+      "Reglamento (UE) 910/2014 sobre identificación electrónica y servicios de confianza. Define las tres categorías de firma electrónica (simple, avanzada y cualificada) y armoniza su validez en toda la Unión Europea.",
+      "El Reglamento eIDAS 2 (2024) actualiza el marco e introduce la cartera europea de identidad digital."
+    ]
+  },
+  {
+    id: "fnmt",
+    term: "Certificado FNMT",
+    body: [
+      "Certificado digital emitido por la Fábrica Nacional de Moneda y Timbre. Acredita la identidad del titular —persona física, jurídica o representante— ante la administración española.",
+      "Es uno de los certificados aceptados por todas las sedes electrónicas. Se obtiene tras una identificación presencial en una oficina autorizada."
+    ]
+  },
+  {
+    id: "autofirma",
+    term: "Autofirma",
+    body: [
+      "Aplicación de escritorio gratuita del Gobierno de España para firmar documentos con certificado digital. Funciona en Windows, macOS y Linux.",
+      "Es la herramienta estándar para presentaciones en sedes electrónicas. No procesa lotes de forma cómoda: cada firma se hace abriendo el documento."
+    ]
+  },
+  {
+    id: "lexnet",
+    term: "LexNET",
+    body: [
+      "Sistema de notificaciones electrónicas judiciales del Ministerio de Justicia. Permite a abogados, procuradores y otros profesionales del derecho recibir y presentar escritos con firma electrónica reconocida."
+    ]
+  },
+  {
+    id: "anclaje",
+    term: "Anclaje a texto",
+    body: [
+      "Modo de colocación automática de la firma en Fdo. La aplicación busca un texto específico (por ejemplo, «Firmado:» o «El director») dentro del PDF y coloca la imagen de firma encima o cerca de ese texto.",
+      "Útil cuando los PDFs del lote no son idénticos pero comparten la misma plantilla de firma. Si el ancla cae desplazado en algún PDF, la pestaña de revisión permite corregirlo."
+    ]
+  },
+  {
+    id: "ocr",
+    term: "OCR",
+    body: [
+      "Optical Character Recognition (reconocimiento óptico de caracteres). Tecnología que convierte imágenes de texto en texto seleccionable.",
+      "Si un PDF es un escaneado sin OCR, su contenido es una imagen y el anclaje a texto no funcionará. Fdo. lo detecta y avisa."
+    ]
+  },
+  {
+    id: "localstorage",
+    term: "localStorage",
+    body: [
+      "Almacenamiento del navegador. Cada sitio web puede guardar pequeños datos (unos pocos MB) en el equipo del usuario.",
+      "Fdo. usa localStorage únicamente cuando el usuario activa «recordar firma»: guarda la imagen de la firma para que esté disponible en la siguiente sesión. No se manda a ningún servidor."
+    ]
+  },
+  {
+    id: "wasm",
+    term: "WebAssembly (WASM)",
+    body: [
+      "Formato binario portable que se ejecuta en el navegador con rendimiento cercano al nativo. Permite que código compilado desde C, Rust o C++ corra junto a JavaScript.",
+      "Fdo. usa principalmente JavaScript (pdf-lib y pdf.js). Algunas optimizaciones de pdf.js usan WASM internamente pero no es el camino crítico."
+    ]
+  },
+  {
+    id: "pdf-lib",
+    term: "pdf-lib",
+    body: [
+      "Librería de código abierto en JavaScript para crear y modificar PDFs. Fdo. la usa para insertar la imagen de firma en cada PDF.",
+      "Insertar la firma como objeto del PDF, no como aplastado encima de la página entera, mantiene el documento ligero y editable."
+    ]
+  },
+  {
+    id: "pdf-js",
+    term: "pdf.js",
+    body: [
+      "Librería de Mozilla para visualizar PDFs en el navegador. Es la que se usa internamente en Firefox para renderizar los PDFs que abres.",
+      "Fdo. la usa para mostrar las miniaturas y para que puedas ver dónde colocas la firma antes de aplicarla al lote."
+    ]
+  },
+  {
+    id: "dnie",
+    term: "DNIe",
+    body: [
+      "Documento Nacional de Identidad electrónico. Contiene un certificado digital cualificado que permite firmar documentos con la misma validez legal que la firma manuscrita.",
+      "Para usarlo hace falta un lector de tarjetas o un móvil con NFC y la app de DNIe en su versión más reciente."
+    ]
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/glosario", en: "/en/glossary" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Glosario", url: "/es/glosario" }
+    ]}
+  />
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "DefinedTermSet",
+      "@id": "https://fdo.app/es/glosario#termset",
+      name: "Glosario de Fdo.",
+      url: "https://fdo.app/es/glosario",
+      inLanguage: "es-ES",
+      hasDefinedTerm: terms.map((t) => ({
+        "@type": "DefinedTerm",
+        "@id": `https://fdo.app/es/glosario#${t.id}`,
+        name: t.term,
+        description: t.body.join(" "),
+        inDefinedTermSet: "https://fdo.app/es/glosario#termset",
+        url: `https://fdo.app/es/glosario#${t.id}`
+      }))
+    })}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Glosario</span>
+  </nav>
+
+  <span class="kicker">Glosario</span>
+  <h1>Términos que aparecen en cualquier conversación sobre firma.</h1>
+  <p class="lead">
+    Si lees sobre firma electrónica vas a encontrar mucha jerga, parte legal y parte
+    técnica. Esta página explica los términos relevantes en el contexto de Fdo. con
+    definiciones cortas y prácticas.
+  </p>
+
+  <nav class="glossary-toc" aria-label="Términos del glosario">
+    {terms.map((t, i) => (
+      <>
+        <a href={`#${t.id}`}>{t.term}</a>
+        {i < terms.length - 1 && <span class="toc-sep">·</span>}
+      </>
+    ))}
+  </nav>
+
+  <dl class="glossary">
+    {terms.map((t) => (
+      <>
+        <dt id={t.id}>{t.term}</dt>
+        <dd>
+          {t.body.map((p) => <p>{p}</p>)}
+        </dd>
+      </>
+    ))}
+  </dl>
+
+  <section class="section">
+    <h2>¿Falta algún término?</h2>
+    <p>
+      Si tropiezas con uno que no está aquí, escribe a
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a>. Si es relevante, se añade.
+    </p>
+    <div class="cta-row">
+      <a href="/es/comparativa" class="btn btn-primary">Comparativa de herramientas</a>
+      <a href="/es/preguntas" class="btn btn-ghost">Preguntas frecuentes →</a>
+    </div>
+  </section>
+</BaseLayout>

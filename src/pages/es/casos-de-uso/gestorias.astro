@@ -1,0 +1,119 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. para gestorías — firmar lotes de documentos a clientes";
+const description =
+  "Cuando hay que firmar veinte presentaciones de impuestos o cuarenta certificados a la vez, Fdo. evita abrir cada PDF por separado.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{
+    es: "/es/casos-de-uso/gestorias",
+    en: "/en/use-cases/accountants"
+  }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Casos de uso", url: "/es/casos-de-uso/" },
+      { name: "Gestorías", url: "/es/casos-de-uso/gestorias" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <a href="/es/casos-de-uso/">Casos de uso</a>
+    <span class="crumb-sep">/</span>
+    <span>Gestorías</span>
+  </nav>
+
+  <span class="kicker">Caso de uso · Gestorías</span>
+  <h1>Firmar lotes de documentos a clientes sin abrirlos uno a uno.</h1>
+  <p class="lead">
+    Una gestoría procesa cíclicamente lotes parecidos: certificados de retenciones a
+    principios de año, presentaciones de IVA cada trimestre, modelos 347 al cierre. Cada lote
+    suele ser el mismo PDF rellenado para distintos clientes, y todos llevan la firma del
+    titular o del asesor.
+  </p>
+
+  <section class="section">
+    <h2>El problema</h2>
+    <p>
+      El flujo habitual es generar los PDFs desde el programa de contabilidad o desde la sede
+      electrónica, abrir cada uno con un visor que permita firma con imagen, colocar la firma,
+      guardar y pasar al siguiente. Para un lote de cuarenta documentos esto son cuarenta
+      abrir-firmar-guardar, propenso a saltarse alguno y a colocar la firma en sitios
+      ligeramente distintos.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>El flujo con Fdo.</h2>
+    <ol class="steps">
+      <li>
+        <strong>Cargas todos los PDFs del lote.</strong>
+        Por ejemplo, los certificados de retenciones generados desde el programa contable.
+      </li>
+      <li>
+        <strong>Configuras la firma una vez.</strong>
+        La imagen del titular, anclada al texto «Firmado:» o a una posición fija en la última
+        página. La misma para todos.
+      </li>
+      <li>
+        <strong>Descargas el ZIP.</strong>
+        Cada PDF mantiene su nombre original (NIF del cliente, número de documento, etc.) y
+        ya está listo para enviar.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Ejemplo concreto</h2>
+    <p>
+      Una gestoría con 80 clientes saca a finales de enero los certificados de retenciones del
+      año anterior. Cada certificado es el mismo modelo con datos distintos. Con Fdo.: cargar
+      los 80 PDFs, dibujar la firma una vez, anclarla a la palabra «Firmado:» del documento,
+      descargar el ZIP. El nombre de cada PDF se conserva, así que se pueden subir directamente
+      al portal del cliente o adjuntar a 80 correos automáticos.
+    </p>
+    <div class="callout">
+      <p>
+        Los datos fiscales que aparecen en los PDFs no salen del navegador del asesor. Esto
+        evita el habitual «mando los PDFs a una herramienta web para firmar» que en muchas
+        gestorías está expresamente prohibido por el responsable de protección de datos.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Lo que no es</h2>
+    <p>
+      Fdo. no es firma electrónica reconocida con certificado FNMT, ni sustituye a la firma
+      digital cuando hace falta presentar algo en una sede electrónica. Para eso sigue siendo
+      Autofirma. Lo que cubre Fdo. es la firma simple sobre PDFs internos y de gestión:
+      certificados a clientes, copias firmadas para archivar, presentaciones que el cliente
+      firma para sus archivos.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar con un lote</a>
+      <a href="/es/como-funciona" class="btn btn-ghost">Ver cómo funciona →</a>
+    </div>
+  </section>
+
+  <nav class="case-nav" aria-label="Navegación entre casos de uso">
+    <span></span>
+    <a href="/es/casos-de-uso/" class="case-nav-all">Ver todos los casos</a>
+    <a href="/es/casos-de-uso/abogados" class="case-nav-next">
+      <span class="case-nav-label">Caso siguiente →</span>
+      <span class="case-nav-name">Abogados</span>
+    </a>
+  </nav>
+</BaseLayout>

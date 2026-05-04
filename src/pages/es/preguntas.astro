@@ -1,0 +1,140 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Preguntas frecuentes — Fdo.";
+const description =
+  "Lo que la gente pregunta antes de firmar el primer lote: protección de PDFs, validez legal, móvil, qué pasa si cierras la pestaña.";
+
+const faq = [
+  {
+    q: "¿Es válida legalmente la firma que coloca Fdo.?",
+    a: [
+      "Lo que coloca Fdo. es una firma simple: una imagen de tu firma sobre el PDF. En el ámbito privado y comercial es lo que suele aceptarse — contratos entre empresas, presupuestos, certificados internos, copias para clientes.",
+      "Para trámites con la administración pública española hace falta firma electrónica reconocida (Autofirma con certificado FNMT u otro reconocido). Fdo. no sustituye a eso. Si dudas, pregunta a quién va dirigido el documento qué nivel de firma exige."
+    ]
+  },
+  {
+    q: "¿Qué pasa si un PDF está protegido con contraseña?",
+    a: [
+      "Si tiene contraseña de apertura, Fdo. te pide la contraseña al cargarlo. Si tiene restricciones de edición pero se abre sin contraseña, Fdo. intenta firmarlo igualmente; si la restricción impide la modificación, te avisa con un mensaje y deja ese PDF marcado como no firmado en el lote.",
+      "Lo más limpio si recibes PDFs con restricciones es regenerarlos sin protección o pedírselos a quien te los manda."
+    ]
+  },
+  {
+    q: "¿Puedo recuperar un PDF si cierro la pestaña sin descargar?",
+    a: [
+      "No. Fdo. trabaja en memoria del navegador y al cerrar la pestaña se libera todo. Esto es lo que hace que la herramienta sea privada por diseño, pero también significa que tienes que terminar el flujo en una sola sesión: cargar PDFs, configurar firma, descargar.",
+      "Si tu navegador se cierra de golpe (cuelgue, batería) los archivos originales en tu disco no se han tocado, así que sólo tienes que volver a cargarlos."
+    ]
+  },
+  {
+    q: "¿Funciona en el móvil?",
+    a: [
+      "Sí, pero con peros. La parte de cargar PDFs y dibujar la firma con el dedo funciona bien en tablets y móviles modernos. La que no es ideal en móvil es la colocación precisa de la firma con el dedo: si la firma tiene que ir milimétricamente sobre un recuadro pequeño, un ratón da más control.",
+      "Si tu lote es grande también la memoria del móvil puede ser un cuello de botella. Para procesar cien PDFs de varios MB cada uno, un ordenador es más cómodo."
+    ]
+  },
+  {
+    q: "¿Por qué la firma sale ligeramente movida en algunos PDFs?",
+    a: [
+      "Si usas el modo de anclaje a un texto («Firmado:», por ejemplo), la firma se coloca en relación a ese texto. Si en un PDF concreto el texto está en otra posición o tiene tipografía distinta, el ancla puede caer unos píxeles desplazada. La aplicación tiene una pestaña de revisión donde puedes ver miniatura por miniatura antes de descargar; ahí puedes corregir las que hagan falta a mano.",
+      "Si los PDFs son siempre el mismo modelo, conviene usar coordenadas absolutas en vez de ancla a texto: marcas la posición sobre el primer PDF y se aplica idéntica a todos."
+    ]
+  },
+  {
+    q: "¿Mi firma queda guardada en algún sitio?",
+    a: [
+      "Sólo si tú lo decides. La aplicación tiene una opción «Recordar firma para la próxima vez» que guarda la imagen en el almacenamiento local del navegador (<code>localStorage</code>). Eso vive en tu equipo, no se manda a ningún servidor.",
+      "Si trabajas en un equipo compartido o público, deja la opción desactivada. La firma se borra al cerrar la pestaña."
+    ]
+  },
+  {
+    q: "¿Qué pasa con los metadatos del PDF firmado?",
+    a: [
+      "El PDF resultante mantiene los metadatos del original (autor, fechas de creación, software que lo generó). Lo que se añade es la imagen de la firma como objeto del PDF y, opcionalmente, una entrada en el campo «modificado por» con la fecha de la firma. Si necesitas que los metadatos no contengan ningún rastro de Fdo., puedes pasar el PDF resultante por una herramienta de limpieza de metadatos."
+    ]
+  },
+  {
+    q: "¿Puedo usarlo para mi empresa sin licencia comercial?",
+    a: [
+      "Sí. Fdo. es de uso libre, también en contexto comercial. Si tu empresa quiere una versión autoalojada en su red interna o una integración concreta con un sistema documental, escribe a <a href=\"mailto:hola@fdo.app\">hola@fdo.app</a> y se valora."
+    ]
+  },
+  {
+    q: "¿Qué tipos de imagen valen como firma?",
+    a: [
+      "PNG (recomendado, sobre todo con fondo transparente), JPG (bien si la firma está sobre fondo blanco) y SVG. La calidad importa: una firma escaneada a 300 dpi sobre papel blanco se ve mucho mejor que una foto del móvil sobre una libreta cuadriculada.",
+      "Si no tienes imagen, la opción de dibujar con ratón o trackpad genera una firma vectorial nítida."
+    ]
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/preguntas", en: "/en/faq" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Preguntas frecuentes", url: "/es/preguntas" }
+    ]}
+  />
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faq.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.a.join(" ").replace(/<[^>]+>/g, "")
+        }
+      }))
+    })}
+  />
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Preguntas frecuentes</span>
+  </nav>
+
+  <span class="kicker">Preguntas frecuentes</span>
+  <h1>Lo que se pregunta antes de firmar el primer lote.</h1>
+  <p class="lead">
+    No es una lista de marketing: son las preguntas reales que llegan al correo de
+    <a href="mailto:hola@fdo.app">hola@fdo.app</a>. Si la tuya no está aquí, escribe y se
+    contesta — y si tiene sentido, se añade.
+  </p>
+
+  <div class="faq-list">
+    {faq.map((item) => (
+      <details>
+        <summary>{item.q}</summary>
+        <div class="faq-body">
+          {item.a.map((p) => <p set:html={p} />)}
+        </div>
+      </details>
+    ))}
+  </div>
+
+  <section class="section">
+    <h2>¿Tienes otra pregunta?</h2>
+    <p>
+      Escribe a <a href="mailto:hola@fdo.app">hola@fdo.app</a>. Las respuestas suelen llegar
+      el mismo día laborable.
+    </p>
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar la app</a>
+      <a href="/es/como-funciona" class="btn btn-ghost">Ver cómo funciona →</a>
+    </div>
+  </section>
+</BaseLayout>

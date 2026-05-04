@@ -1,0 +1,118 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. for accountants — sign client document batches";
+const description =
+  "When you have to sign twenty tax filings or forty client certificates at once, Fdo. avoids opening each PDF separately.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{
+    es: "/es/casos-de-uso/gestorias",
+    en: "/en/use-cases/accountants"
+  }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Use cases", url: "/en/use-cases/" },
+      { name: "Accountants", url: "/en/use-cases/accountants" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <a href="/en/use-cases/">Use cases</a>
+    <span class="crumb-sep">/</span>
+    <span>Accountants</span>
+  </nav>
+
+  <span class="kicker">Use case · Accountants</span>
+  <h1>Sign client document batches without opening them one by one.</h1>
+  <p class="lead">
+    An accounting practice processes the same kinds of batches over and over: withholding
+    certificates at the start of the year, VAT returns each quarter, year-end summaries. Each
+    batch is the same template filled in for different clients, and they all need the
+    accountant's signature.
+  </p>
+
+  <section class="section">
+    <h2>The problem</h2>
+    <p>
+      The usual flow is to export the PDFs from the accounting software, open each one in a
+      viewer that allows signing with an image, place the signature, save and move to the
+      next. For a batch of forty documents that's forty open-sign-save cycles, easy to skip
+      one and easy to place the signature in slightly different spots.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>The Fdo. flow</h2>
+    <ol class="steps">
+      <li>
+        <strong>Load every PDF in the batch.</strong>
+        Drag and drop the folder exported from the accounting software.
+      </li>
+      <li>
+        <strong>Set up the signature once.</strong>
+        The accountant's image, anchored to the "Signed:" label or to a fixed position on the
+        last page. Same for every document.
+      </li>
+      <li>
+        <strong>Download the ZIP.</strong>
+        Each PDF keeps its original filename (client tax ID, document number, etc.) ready to
+        send.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Concrete example</h2>
+    <p>
+      A practice with 80 clients exports the previous year's withholding certificates in
+      January. Each certificate is the same template with different data. With Fdo.: load the
+      80 PDFs, draw the signature once, anchor it to the "Signed:" word in the document,
+      download the ZIP. Filenames are preserved, so they can be uploaded straight to the
+      client portal or attached to 80 outgoing emails.
+    </p>
+    <div class="callout">
+      <p>
+        The fiscal data shown in the PDFs never leaves the accountant's browser. This avoids
+        the usual "I'll send the PDFs to a web tool to sign" path that is explicitly forbidden
+        in many practices by the data protection officer.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>What it isn't</h2>
+    <p>
+      Fdo. is not qualified electronic signature with a digital certificate, and it does not
+      replace the digital signature needed to file something with the tax authority. For that
+      you still need the official tool. What Fdo. covers is simple signature on internal and
+      operational PDFs: client certificates, signed copies for archiving, returns the client
+      signs for their records.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try it with a batch</a>
+      <a href="/en/how-it-works" class="btn btn-ghost">See how it works →</a>
+    </div>
+  </section>
+
+  <nav class="case-nav" aria-label="Use case navigation">
+    <span></span>
+    <a href="/en/use-cases/" class="case-nav-all">All use cases</a>
+    <a href="/en/use-cases/lawyers" class="case-nav-next">
+      <span class="case-nav-label">Next case →</span>
+      <span class="case-nav-name">Lawyers</span>
+    </a>
+  </nav>
+</BaseLayout>

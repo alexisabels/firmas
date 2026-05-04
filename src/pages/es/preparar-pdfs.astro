@@ -1,0 +1,197 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Cómo preparar tus PDFs para firma en lote — Fdo.";
+const description =
+  "Guía para diseñar plantillas y exportar PDFs que se firman bien en lote: texto ancla, márgenes, nombres de archivo, restricciones a evitar.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/preparar-pdfs", en: "/en/prepare-pdfs" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Preparar PDFs", url: "/es/preparar-pdfs" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Preparar PDFs</span>
+  </nav>
+
+  <span class="kicker">Guía práctica</span>
+  <h1>Cómo preparar tus PDFs para firmarlos en lote.</h1>
+  <p class="lead">
+    Si los PDFs vienen de un programa de gestión (laboral, contable, facturación) ya están
+    listos. Si los generas tú desde Word, Excel o una plantilla propia, conviene
+    construirlos pensando en cómo va a firmarlos Fdo. Estos son los detalles que evitan
+    luego la corrección a mano.
+  </p>
+
+  <section class="section">
+    <h2>El principio</h2>
+    <p>
+      Fdo. firma todos los PDFs del lote con la misma configuración: posición, tamaño,
+      anclaje. Si los PDFs son consistentes —misma plantilla, misma posición de la zona de
+      firma— se firman perfectamente sin tocar nada. Si son irregulares —cada uno con la
+      última página distinta, recuadro que cambia de sitio— hay que recurrir a la pestaña
+      de revisión para corregir.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Decide el modo de anclaje primero</h2>
+    <p>
+      Hay dos maneras de colocar la firma:
+    </p>
+    <dl class="detail">
+      <dt>Posición fija</dt>
+      <dd>Coordenadas concretas en la página. Fácil cuando todos los PDFs comparten la
+        misma plantilla rígida y la firma siempre va, por ejemplo, a 70 mm desde el borde
+        izquierdo y 40 mm desde el inferior, en la última página.</dd>
+      <dt>Anclaje a texto</dt>
+      <dd>Un texto reconocible —«Firmado:», «El responsable», «Recibí»— que aparece en
+        cada PDF cerca de donde va la firma. Fdo. localiza ese texto y pone la firma
+        encima. Funciona aunque la última página varíe de un PDF a otro.</dd>
+    </dl>
+    <p>
+      Cuál uses depende del tipo de documento. Para nóminas o certificados generados desde
+      el mismo programa, posición fija. Para escritos de longitud variable o PDFs
+      generados desde Word, anclaje a texto.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Si vas a usar anclaje a texto</h2>
+    <ol class="steps">
+      <li>
+        <strong>Escoge un texto único.</strong>
+        «Firmado:» suele aparecer una sola vez por documento. «Sr.» o «Por la presente»
+        pueden aparecer varias veces — evítalos como ancla.
+      </li>
+      <li>
+        <strong>Pon el texto donde va la firma.</strong>
+        Justo encima o justo debajo, no en otra página. Fdo. coloca la firma
+        relativamente a esa cadena.
+      </li>
+      <li>
+        <strong>Mantén la tipografía consistente.</strong>
+        Si en un PDF «Firmado:» está en negrita 12pt y en otro en cursiva 10pt, la
+        posición resultante puede variar unos píxeles. La pestaña de revisión ayuda a
+        detectarlo.
+      </li>
+      <li>
+        <strong>Reserva espacio.</strong>
+        Deja margen suficiente debajo del texto ancla para la imagen de firma — al menos
+        20 mm de alto y 60 mm de ancho.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Si vas a usar posición fija</h2>
+    <ol class="steps">
+      <li>
+        <strong>Diseña la plantilla con un recuadro de firma.</strong>
+        Una zona rectangular vacía (sin texto, sin línea) donde va la firma. Por ejemplo,
+        en la última página, abajo a la izquierda, 60×25 mm.
+      </li>
+      <li>
+        <strong>Mantén la última página.</strong>
+        Si el documento tiene longitud variable, el lugar de la firma sigue siendo la
+        última página — Fdo. coloca la firma en la última página por defecto.
+      </li>
+      <li>
+        <strong>Convierte siempre con la misma herramienta.</strong>
+        Word → PDF y Pages → PDF generan los mismos contenidos pero con coordenadas
+        ligeramente distintas. Si mezclas, las coordenadas pueden no cuadrar.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Conversión consistente desde Word, Excel u otro programa</h2>
+    <p>
+      Cuando exportas a PDF desde Word, Word redondea el tamaño de página y los márgenes
+      según la configuración del documento. Si tu plantilla está bien construida, los
+      cien PDFs salen idénticos en estructura. Recomendaciones:
+    </p>
+    <ul>
+      <li><strong>Bloquea el tamaño de página.</strong> A4 portrait normalmente. Si
+        algunos PDFs son A3 o landscape, separa el lote — Fdo. firma con la misma
+        configuración pero la posición se aplica al tamaño de cada página.</li>
+      <li><strong>Bloquea márgenes.</strong> Si la plantilla los recalcula, la última
+        página puede mover el contenido y descolocar tu ancla.</li>
+      <li><strong>Empotra fuentes.</strong> En Word: Archivo → Opciones → Guardar →
+        «Incrustar fuentes en el archivo». Asegura que el texto ancla se renderice
+        igual en todos los visores.</li>
+      <li><strong>Evita campos dinámicos en el área de firma.</strong> Un «Página X de Y»
+        que cambia de tamaño según los dígitos puede empujar la firma.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Nombres de archivo</h2>
+    <p>
+      Fdo. mantiene el nombre original al firmar. Diseña los nombres pensando en lo que
+      vendrá después:
+    </p>
+    <ul>
+      <li>NIF o número de cliente al principio si vas a ordenar por cliente:
+        <code>12345678A_certificado-2026.pdf</code>.</li>
+      <li>Sin acentos ni espacios si los PDFs van a un sistema antiguo o se descargan
+        en lote por FTP.</li>
+      <li>Fecha en formato ISO (<code>2026-04-27</code>) en el nombre si conviene
+        ordenar cronológicamente.</li>
+    </ul>
+    <p>
+      Después del firmado, los PDFs descargados conservan exactamente el mismo nombre,
+      así que cualquier sistema de gestión documental que esperaba
+      <code>12345678A_certificado-2026.pdf</code> recibe ese mismo archivo, ahora
+      firmado.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Restricciones a evitar al exportar</h2>
+    <p>
+      Algunas restricciones se aplican al exportar y luego bloquean la firma:
+    </p>
+    <ul>
+      <li><strong>Cifrado de propietario con permisos de modificación denegados.</strong>
+        Si tu programa lo añade por defecto, desactívalo o regenera sin esa opción.</li>
+      <li><strong>Firmas digitales previas.</strong> Si el PDF ya está firmado
+        digitalmente (por ejemplo, con certificado), añadir una imagen invalida la firma
+        previa. Si necesitas que el PDF lleve ambas, firma con imagen primero y aplica
+        el certificado al final.</li>
+      <li><strong>Formularios PDF activos (XFA).</strong> Algunos programas exportan
+        formularios complejos que Fdo. no procesa bien. Si vas a firmar lotes, exporta
+        sin formulario interactivo.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Resumen para quien diseña la plantilla</h2>
+    <ul>
+      <li>Plantilla rígida, mismo tamaño de página, mismos márgenes.</li>
+      <li>Texto ancla único («Firmado:», «El responsable», «Recibí») en todos los
+        documentos, en la última página.</li>
+      <li>Espacio reservado bajo el ancla, al menos 60×20 mm.</li>
+      <li>Conversión a PDF con la misma herramienta y fuentes empotradas.</li>
+      <li>Sin cifrado, sin firmas digitales previas, sin formularios XFA.</li>
+      <li>Nombres de archivo consistentes y con identificador único.</li>
+    </ul>
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar con tu plantilla</a>
+      <a href="/es/firma-escaneada" class="btn btn-ghost">Preparar tu firma →</a>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,26 @@
+---
+interface Crumb {
+  name: string;
+  url: string;
+}
+
+interface Props {
+  crumbs: Crumb[];
+  origin?: string;
+}
+
+const { crumbs, origin = "https://fdo.app" } = Astro.props;
+
+const data = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((c, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: c.name,
+    item: c.url.startsWith("http") ? c.url : `${origin}${c.url}`
+  }))
+};
+---
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />

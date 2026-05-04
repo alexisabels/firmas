@@ -1,0 +1,122 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. para RR. HH. — firmar nóminas y contratos en lote";
+const description =
+  "Cada mes la nómina firmada llega al equipo. Fdo. permite firmarla por todos los empleados sin abrir cada PDF.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{
+    es: "/es/casos-de-uso/rrhh",
+    en: "/en/use-cases/hr"
+  }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Casos de uso", url: "/es/casos-de-uso/" },
+      { name: "Recursos humanos", url: "/es/casos-de-uso/rrhh" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <a href="/es/casos-de-uso/">Casos de uso</a>
+    <span class="crumb-sep">/</span>
+    <span>Recursos humanos</span>
+  </nav>
+
+  <span class="kicker">Caso de uso · Recursos humanos</span>
+  <h1>Firmar nóminas y contratos sin abrir cada archivo del mes.</h1>
+  <p class="lead">
+    El equipo de RR. HH. de una empresa con cien empleados genera cien nóminas en PDF cada
+    mes. Antes de mandarlas hace falta que vayan firmadas por la dirección o por el
+    responsable de personal. Es un gesto repetitivo y sujeto a fechas: el día 30 hay que
+    sacarlas todas.
+  </p>
+
+  <section class="section">
+    <h2>El problema</h2>
+    <p>
+      El programa de gestión laboral exporta cien PDFs con un nombre del tipo
+      <code>NOMBRE_APELLIDO_2026-04.pdf</code>. Lo que pide el equipo es: que vayan firmados
+      por la persona autorizada antes de subirlos al portal del empleado o enviarlos por
+      correo. Hacerlo a mano es abrir cada PDF y colocar la imagen de firma cien veces, una
+      tarea de varias horas que se repite cada mes.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>El flujo con Fdo.</h2>
+    <ol class="steps">
+      <li>
+        <strong>Cargas las cien nóminas del mes.</strong>
+        Arrastrando la carpeta entera al navegador.
+      </li>
+      <li>
+        <strong>Configuras la firma una vez.</strong>
+        Imagen de firma del responsable, en la posición de la última página donde está el
+        recuadro «Recibí».
+      </li>
+      <li>
+        <strong>Descargas el ZIP.</strong>
+        Cada PDF mantiene su nombre original, listo para subir al portal del empleado en
+        bloque o para enviar por correo desde el sistema interno.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Datos personales</h2>
+    <p>
+      Una nómina contiene salario, IBAN, NIF y dirección. Mandarla a una herramienta SaaS para
+      firmar implica un encargado de tratamiento más en el flujo, con el contrato y la
+      documentación que eso conlleva. Fdo. evita ese paso porque no recibe los archivos: la
+      firma se hace dentro del navegador del responsable de RR. HH., y el PDF sólo viaja al
+      destino habitual de la empresa.
+    </p>
+    <div class="callout">
+      <p>
+        El equipo de RR. HH. mantiene su flujo (programa laboral → carpeta → portal del
+        empleado) y mete a Fdo. como un paso intermedio en el navegador. No hay nuevo
+        proveedor en la cadena de tratamiento de datos.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Lo que no es</h2>
+    <p>
+      Fdo. coloca una firma simple sobre el PDF. No sustituye a un sistema de firma
+      electrónica del trabajador con doble factor cuando lo exige el convenio o la política
+      interna; eso suele requerir herramientas específicas con trazabilidad y certificados.
+      Fdo. cubre la firma del responsable que la empresa pone para que la nómina vaya
+      validada antes de entregarse al empleado.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Probar con un mes</a>
+      <a href="/es/como-funciona" class="btn btn-ghost">Ver cómo funciona →</a>
+    </div>
+  </section>
+
+  <nav class="case-nav" aria-label="Navegación entre casos de uso">
+    <a href="/es/casos-de-uso/abogados" class="case-nav-prev">
+      <span class="case-nav-label">← Caso anterior</span>
+      <span class="case-nav-name">Abogados</span>
+    </a>
+    <a href="/es/casos-de-uso/" class="case-nav-all">Ver todos los casos</a>
+    <a href="/es/casos-de-uso/administradores-de-fincas" class="case-nav-next">
+      <span class="case-nav-label">Caso siguiente →</span>
+      <span class="case-nav-name">Administradores de fincas</span>
+    </a>
+  </nav>
+</BaseLayout>

@@ -1,0 +1,139 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Limitations — Fdo.";
+const description =
+  "What Fdo. doesn't do well or doesn't do at all: encrypted PDFs, very large mobile batches, signing with a digital certificate, etc.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/limitaciones", en: "/en/limitations" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Limitations", url: "/en/limitations" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Limitations</span>
+  </nav>
+
+  <span class="kicker">Limitations</span>
+  <h1>What Fdo. doesn't do, or does poorly.</h1>
+  <p class="lead">
+    Before adopting a tool for a recurring flow, it's worth knowing where it breaks. This
+    page lists the cases where Fdo. is not the right option — either because it isn't
+    designed for it, or because another tool does it better.
+  </p>
+
+  <section class="section">
+    <h2>Not qualified electronic signature</h2>
+    <p>
+      Fdo. places a signature image on the PDF: a simple signature. It does not use your
+      digital certificate, and it is not equivalent to qualified signature under eIDAS.
+      For filings with public administrations (tax, social security, courts, etc.) you
+      need the official electronic signature tool issued by the relevant government.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Very large batches feel tight on mobile</h2>
+    <p>
+      Processing PDFs is CPU and memory work. On a modern laptop, a hundred multi-MB PDFs
+      sign in a couple of minutes. On a mid-range phone you may find the tab runs out of
+      memory with large batches, or that processing is slow. For large volumes, prefer a
+      computer.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Encrypted PDFs with edit restrictions</h2>
+    <p>
+      If a PDF arrives with owner encryption that forbids modifying the document, Fdo.
+      does not bypass the restriction: it shows a message and leaves that file unsigned.
+      The right move is to regenerate the PDF without those restrictions, not to skirt
+      around them.
+    </p>
+    <p>
+      If it has an open password, Fdo. asks for it and decrypts the PDF locally. The
+      password is not sent anywhere: it is used to decrypt on your machine.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>No multi-signer approval flow</h2>
+    <p>
+      Fdo. assumes that you are signing (with your signature) a batch of PDFs. It is not
+      a system where a document is sent to several people to sign sequentially with
+      tracking, and it doesn't manage states like "awaiting signature", "accepted",
+      "rejected". For that there are dedicated audited platforms such as Signaturit,
+      DocuSign and others built around advanced signature.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Text anchoring is heuristic, not infallible</h2>
+    <p>
+      The option to place the signature anchored to a text ("Signed:", for example) looks
+      for that string in the PDF and positions the signature relative to it. If the PDF
+      uses a different typeface for that label, or comes from an OCR'd scan with errors,
+      the anchor may end up off. The review tab lets you preview every page before
+      downloading and fix what needs fixing.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Quality of the signature image matters</h2>
+    <p>
+      A phone photo on a notebook page will look exactly like that: with grid lines and
+      ambient light. For a clean result:
+    </p>
+    <ul>
+      <li>Scan the signature at 300 dpi on plain white paper.</li>
+      <li>Save as PNG with a transparent background (Fdo. offers an option to auto-crop
+        the white).</li>
+      <li>If you draw with mouse or trackpad, use the "vector" mode the app provides:
+        crisp at any size.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Non-standard PDFs may not work</h2>
+    <p>
+      Some odd PDFs can cause issues: PDFs built as a single scanned image with no text
+      layer, PDFs with complex forms (XFA), PDFs with prior digital signatures that adding
+      an image would invalidate. Fdo. flags those and leaves the file untouched.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>No sync across devices</h2>
+    <p>
+      If you choose to remember your signature, it is stored in that one browser on that
+      one device. Switching laptops means setting it up again. This is a deliberate
+      decision: there is no account service because there is no server holding your data.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Still what you need?</h2>
+    <p>
+      For simple-signature batch use cases, on a computer, against standard PDFs from
+      management software: yes. For legal filings with qualified signature, or
+      collaborative flows with tracking: no — use the appropriate tool.
+    </p>
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try the app</a>
+      <a href="/en/faq" class="btn btn-ghost">FAQ →</a>
+    </div>
+  </section>
+</BaseLayout>

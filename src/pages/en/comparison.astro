@@ -1,0 +1,210 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. compared with national e-sign tools, DocuSign and Signaturit";
+const description =
+  "When to use Fdo. and when not to. Honest comparison with the most common signing tools: qualified, advanced and simple.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/comparativa", en: "/en/comparison" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Comparison", url: "/en/comparison" }
+    ]}
+  />
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      "@id": "https://fdo.app/en/comparison#tools",
+      name: "Signing tools compared",
+      url: "https://fdo.app/en/comparison",
+      inLanguage: "en",
+      itemListOrder: "https://schema.org/ItemListUnordered",
+      numberOfItems: 3,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          item: {
+            "@type": "SoftwareApplication",
+            name: "Fdo.",
+            url: "https://fdo.app/en/app",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            description: "Simple signature on batches of PDFs, executed in the browser. No server."
+          }
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          item: {
+            "@type": "SoftwareApplication",
+            name: "National e-sign tools",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Windows, macOS, Linux",
+            description: "Government-issued desktop applications for qualified electronic signature with a digital certificate."
+          }
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          item: {
+            "@type": "SoftwareApplication",
+            name: "DocuSign / Signaturit",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            description: "SaaS platforms for advanced electronic signature with audit trails and multi-signer flows."
+          }
+        }
+      ]
+    })}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Comparison</span>
+  </nav>
+
+  <span class="kicker">Comparison</span>
+  <h1>When to use Fdo., and when not to.</h1>
+  <p class="lead">
+    The three tools listed here cover different things. Fdo. is the right option when you
+    need simple signature in batches over standard PDFs. For qualified signature or
+    collaborative flows with audit, there are better options. This page explains it
+    without marketing.
+  </p>
+
+  <section class="section">
+    <h2>Quick summary</h2>
+    <div class="compare-wrap">
+      <table class="compare">
+        <caption>Comparison between Fdo., national e-sign tools and DocuSign / Signaturit.</caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col" class="compare-highlight">Fdo.</th>
+            <th scope="col">National e-sign</th>
+            <th scope="col">DocuSign / Signaturit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Signature type</th>
+            <td class="compare-highlight">Simple (image on PDF)</td>
+            <td>Qualified (digital certificate)</td>
+            <td>Advanced (OTP, audit trail)</td>
+          </tr>
+          <tr>
+            <th scope="row">Typical use case</th>
+            <td class="compare-highlight">Signing batches of identical PDFs</td>
+            <td>Filing with public administrations</td>
+            <td>Contracts with a remote third party</td>
+          </tr>
+          <tr>
+            <th scope="row">Batch processing</th>
+            <td class="compare-highlight"><span class="yes">Yes, hundreds at a time</span></td>
+            <td>One by one</td>
+            <td>Yes, with templates</td>
+          </tr>
+          <tr>
+            <th scope="row">Data on a server</th>
+            <td class="compare-highlight"><span class="yes">No, browser only</span></td>
+            <td>No, desktop</td>
+            <td>Yes (SaaS)</td>
+          </tr>
+          <tr>
+            <th scope="row">Cost</th>
+            <td class="compare-highlight">Free</td>
+            <td>Free</td>
+            <td>Subscription</td>
+          </tr>
+          <tr>
+            <th scope="row">Requires sign-up</th>
+            <td class="compare-highlight"><span class="no">No</span></td>
+            <td>Issued certificate required</td>
+            <td>Account required</td>
+          </tr>
+          <tr>
+            <th scope="row">Valid for public administrations</th>
+            <td class="compare-highlight"><span class="no">No</span></td>
+            <td><span class="yes">Yes</span></td>
+            <td>Limited (depends on the procedure)</td>
+          </tr>
+          <tr>
+            <th scope="row">Multi-signer approval flow</th>
+            <td class="compare-highlight"><span class="no">No</span></td>
+            <td><span class="no">No</span></td>
+            <td><span class="yes">Yes</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Runs in the browser</th>
+            <td class="compare-highlight"><span class="yes">Yes</span></td>
+            <td>Desktop app</td>
+            <td><span class="yes">Yes</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>When to pick each one</h2>
+
+    <h3>Pick <a href="/en/app">Fdo.</a> if…</h3>
+    <ul>
+      <li>You sign many similar PDFs at one time (month-end, quarter-end, batch of
+        certificates).</li>
+      <li>Simple signature is enough: private contracts, client copies, internal
+        certificates, quotes.</li>
+      <li>You're uncomfortable sending documentation to a third-party server, especially
+        if it contains personal data.</li>
+      <li>You don't want to create another account or add another data processor to your
+        privacy chain.</li>
+    </ul>
+
+    <h3>Pick the national e-sign tool if…</h3>
+    <ul>
+      <li>You're filing the document with a public administration (tax authority, social
+        security, courts).</li>
+      <li>You have a digital certificate (FNMT, DNIe, ACA or any qualified one under
+        eIDAS).</li>
+      <li>The recipient explicitly requires qualified signature, not simple.</li>
+    </ul>
+
+    <h3>Pick DocuSign, Signaturit or similar if…</h3>
+    <ul>
+      <li>You need a remote third party to sign the document (a client, a supplier) with
+        prior identification by SMS, email or video.</li>
+      <li>The flow needs tracking: sent, viewed, signed, rejected, with timestamp.</li>
+      <li>Your sector requires advanced signature with audit trail (banking, insurance,
+        healthcare).</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Combining them makes sense</h2>
+    <p>
+      These three tools are not mutually exclusive. An accounting practice can use the
+      national e-sign tool for tax-authority filings, DocuSign for new-client contracts
+      where identification is needed, and Fdo. for signing 80 client certificates in
+      January in one go.
+    </p>
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try Fdo.</a>
+      <a href="/en/use-cases/" class="btn btn-ghost">See use cases →</a>
+    </div>
+  </section>
+</BaseLayout>

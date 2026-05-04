@@ -1,0 +1,171 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "How to scan your signature properly — Fdo.";
+const description =
+  "Practical guide for getting a clean signature image: paper, scanner or phone, resolution, format, transparent background. How to avoid the gridded-notebook 72 dpi look.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/firma-escaneada", en: "/en/scanned-signature" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Scanned signature", url: "/en/scanned-signature" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Scanned signature</span>
+  </nav>
+
+  <span class="kicker">Practical guide</span>
+  <h1>How to scan your signature properly.</h1>
+  <p class="lead">
+    The quality of the signature image shows up clearly on the signed PDF. A phone
+    snapshot of a notebook page gives an ugly, unprofessional result. Five minutes and
+    the steps below get you a vector-feeling signature you can reuse for the rest of
+    your career.
+  </p>
+
+  <section class="section">
+    <span class="kicker">Step 1</span>
+    <h2>The paper</h2>
+    <p>
+      Use a plain white sheet — no grid, no lines, no logos. A4 size is fine. Make sure
+      it is clean: that morning coffee stain shows up on the scanned signature with the
+      same intensity as the ink.
+    </p>
+    <ul>
+      <li>Plain white A4, normal weight (80 g/m²).</li>
+      <li>Pen or fineliner with dense ink. Black or dark blue is best; light blues vanish
+        on scanning.</li>
+      <li>Sign large — about double the size you'd sign on a normal document. That lets
+        you scale it down later without losing definition.</li>
+      <li>You can do 4 or 5 signatures on the same sheet and pick the best one.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Step 2</span>
+    <h2>Capturing the image</h2>
+    <h3>With a scanner (best option)</h3>
+    <p>
+      If you have access to a home or office scanner, use it. Settings:
+    </p>
+    <dl class="detail">
+      <dt>Resolution</dt>
+      <dd>300 dpi minimum. 600 dpi if your signature has fine detail.</dd>
+      <dt>Colour mode</dt>
+      <dd>Colour or greyscale. Pure black-and-white loses the nuance of the stroke.</dd>
+      <dt>Format</dt>
+      <dd>PNG if the scanner allows; otherwise TIFF. Avoid JPG: the edges blur.</dd>
+    </dl>
+
+    <h3>With a phone (quick alternative)</h3>
+    <p>If you use your phone, do it well:</p>
+    <ul>
+      <li>Natural light next to a window, no shadows from your body or the phone.</li>
+      <li>Phone parallel to the paper, not at an angle.</li>
+      <li>Camera "Document" mode (if available) — it crops and flattens.</li>
+      <li>Apps like <em>Microsoft Lens</em> or <em>Adobe Scan</em> handle this reasonably
+        well and export PNG.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Step 3</span>
+    <h2>Removing the white background</h2>
+    <p>
+      A signature on a white background looks bad on a PDF that has shading or borders.
+      Ideally the background is transparent, leaving only the stroke visible.
+    </p>
+    <p>Three ways to get there:</p>
+    <ol class="steps">
+      <li>
+        <strong>Inside Fdo. itself.</strong>
+        When you upload the image, there is an "auto-crop white background" option. For
+        decently scanned signatures it works 90% of the time.
+      </li>
+      <li>
+        <strong>In GIMP (free).</strong>
+        Open the image, Layer → Transparency → Color to alpha, choose white, tune the
+        threshold. Export as PNG.
+      </li>
+      <li>
+        <strong>In web tools.</strong>
+        <a href="https://www.remove.bg/" rel="noopener noreferrer" target="_blank">remove.bg</a> and similar work, but they upload your signature to their server — exactly what Fdo. avoids. Prefer the local option.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Step 4</span>
+    <h2>Save and verify</h2>
+    <p>
+      Save the final file as <code>signature.png</code> in a folder you'll find later.
+      Before using it, open it and check:
+    </p>
+    <ul>
+      <li>The background is transparent (not white).</li>
+      <li>The stroke is crisp — zooming in doesn't reveal pixelated squares.</li>
+      <li>There are no stains, shadows or stray text from the sheet you signed on.</li>
+      <li>The crop leaves a small margin around the signature; it doesn't touch the
+        edges.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Alternative: draw directly inside Fdo.</h2>
+    <p>
+      If all of this sounds like too much fuss, the app lets you draw the signature with
+      mouse or trackpad. The result is vector — crisp at any size — and takes ten
+      seconds. The catch is that drawing your own signature with a mouse takes a few
+      tries to look natural.
+    </p>
+    <div class="callout">
+      <p>
+        On tablets with a stylus (iPad, Surface, Wacom), drawing the signature with the
+        pen gives a result almost indistinguishable from a scanned signature. If you
+        have one, that's the cleanest path.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Common mistakes</h2>
+    <ul>
+      <li><strong>Plain phone photo.</strong> Compressed JPG, body shadows, low contrast.
+        Use a scanner or a scanning app instead.</li>
+      <li><strong>Signature on grid paper.</strong> The notebook lines come along with
+        the signature. Repeat on plain paper.</li>
+      <li><strong>Light-ink pen.</strong> Comes out pale grey on the scan, almost
+        invisible on the PDF. Use dense-ink pen or a fineliner.</li>
+      <li><strong>Signature too small.</strong> Scaling it up on the PDF pixelates.
+        Sign large originally.</li>
+      <li><strong>JPG with white background.</strong> The white shows when the PDF
+        background isn't pure white. Convert to PNG with transparency.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Once you have it, in Fdo.</h2>
+    <p>
+      Upload the PNG the first time, tick "remember signature" if you want it available
+      across future sessions, and from then on every batch only needs you to load the
+      PDFs and download. The signature itself is set up once.
+    </p>
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try with your signature</a>
+      <a href="/en/faq" class="btn btn-ghost">FAQ →</a>
+    </div>
+  </section>
+</BaseLayout>

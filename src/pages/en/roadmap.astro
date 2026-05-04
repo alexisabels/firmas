@@ -1,0 +1,141 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Roadmap — Fdo.";
+const description =
+  "What is being explored, what is being considered, and what won't be done in Fdo. An honest roadmap, no invented dates.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/roadmap", en: "/en/roadmap" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Roadmap", url: "/en/roadmap" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Roadmap</span>
+  </nav>
+
+  <span class="kicker">Roadmap</span>
+  <h1>What's coming, what's being thought about, and what isn't.</h1>
+  <p class="lead">
+    This page is the counterpart to the <a href="/en/changelog">changelog</a>: the
+    changelog has what's happened, this has what's in progress. No invented dates and no
+    promises that can't be kept. If you depend on a specific feature for your flow,
+    write to <a href="mailto:hola@fdo.app">hola@fdo.app</a> to talk it through.
+  </p>
+
+  <section class="section">
+    <span class="kicker">In progress</span>
+    <h2>What is being built now</h2>
+    <p class="note">Decided, in development. Coming in upcoming versions.</p>
+    <ul>
+      <li>
+        <strong>OCR support for scanned PDFs.</strong>
+        Today text anchoring only works on PDFs with a text layer. For scanned documents
+        (no selectable text) an OCR layer running in the browser is on the way.
+      </li>
+      <li>
+        <strong>Saved templates.</strong>
+        Right now signature position and configuration are set every session. The next
+        version will let you save named templates ("Payslips", "Client certificates") to
+        reuse in one click.
+      </li>
+      <li>
+        <strong>Batch report.</strong>
+        After signing a batch, you'll be able to download a CSV with which file was
+        signed, when, and where the signature landed. Useful for internal audit trails.
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Considering</span>
+    <h2>What is being thought about</h2>
+    <p class="note">No commitment. Pending decision on whether it fits the project.</p>
+    <ul>
+      <li>
+        <strong>Desktop version.</strong>
+        An Electron or Tauri app for fully offline processing. Pending decision on
+        whether it adds enough value over the current web version, which is already
+        local.
+      </li>
+      <li>
+        <strong>Drive integrations.</strong>
+        Read PDFs directly from Google Drive, Dropbox or OneDrive without downloading
+        them first. The challenge: keeping the principle that files don't leave the
+        browser. Drives would only serve as direct input — nothing would be uploaded to
+        a Fdo. server.
+      </li>
+      <li>
+        <strong>Better mobile UX.</strong>
+        Precise placement with a finger is the weak point on mobile. Possible paths: a
+        zoom tooltip, magnetic snapping to the detected box, or a simplified small-screen
+        view.
+      </li>
+      <li>
+        <strong>Multi-signer combinations.</strong>
+        Some documents need two signatures (responsible + reviewer). Today you have to
+        run the batch twice. A simultaneous double-signing version is under
+        consideration.
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="kicker">Decided against</span>
+    <h2>What is <em>not</em> coming</h2>
+    <p class="note">So you know what to expect.</p>
+    <ul>
+      <li>
+        <strong>A server that processes your files.</strong>
+        That would break the principle that defines Fdo. If a SaaS version ever exists,
+        it would be a separate product, not this same tool.
+      </li>
+      <li>
+        <strong>User accounts and login.</strong>
+        The flow doesn't need them. Your signature is stored in the browser if you
+        choose; that's enough.
+      </li>
+      <li>
+        <strong>Qualified electronic signature with a digital certificate.</strong>
+        That's what national e-signature tools do, and they do it well. Fdo. covers
+        simple signature in batches, not qualified signature.
+      </li>
+      <li>
+        <strong>Newsletter, cookie banner, email popup, affiliate programme.</strong>
+        None of these fit a tool offered as a tool. The only way to follow new releases
+        is the <a href="/feed-en.xml">RSS feed</a>.
+      </li>
+      <li>
+        <strong>Tracking, analytics, telemetry.</strong>
+        We don't want to know what you sign. That's a big part of the value of the
+        tool.
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Missing something?</h2>
+    <p>
+      This list is partly built from feedback from people using Fdo. day to day. If you
+      have a concrete need — a real use case, not a generic idea — write to
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a>.
+    </p>
+    <div class="cta-row">
+      <a href="/en/changelog" class="btn btn-primary">See what has happened</a>
+      <a href="/feed-en.xml" class="btn btn-ghost">Subscribe to RSS →</a>
+    </div>
+  </section>
+</BaseLayout>

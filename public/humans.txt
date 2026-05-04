@@ -1,0 +1,21 @@
+/* TEAM */
+
+Mantenedor: Una persona, hola@fdo.app
+Localización: España
+
+
+/* SITIO */
+
+Última actualización: 2026-04
+Lenguaje: ES, EN
+Doctype: HTML5
+Estándares: WCAG 2.1 AA, schema.org
+Componentes: Astro, React, pdf-lib, pdf.js, Inter
+Sin: cookies, analítica, tracking, telemetría
+
+
+/* GRACIAS */
+
+A las personas que se aburren firmando PDFs uno por uno
+y han escrito a hola@fdo.app contando su flujo concreto.
+Sin ese feedback este sitio sería el genérico de siempre.

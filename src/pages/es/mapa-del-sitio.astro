@@ -1,0 +1,103 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Mapa del sitio — Fdo.";
+const description =
+  "Todas las páginas de Fdo. en una sola lista, agrupadas por sección.";
+
+const sections = [
+  {
+    heading: "Producto",
+    links: [
+      { href: "/es/", label: "Inicio" },
+      { href: "/es/app", label: "Abrir app" },
+      { href: "/es/como-funciona", label: "Cómo funciona" },
+      { href: "/es/limitaciones", label: "Limitaciones" },
+      { href: "/es/comparativa", label: "Comparativa con otras herramientas" },
+      { href: "/es/preguntas", label: "Preguntas frecuentes" },
+      { href: "/es/firma-escaneada", label: "Guía: cómo escanear tu firma" },
+      { href: "/es/preparar-pdfs", label: "Guía: preparar tus PDFs" },
+      { href: "/es/glosario", label: "Glosario" }
+    ]
+  },
+  {
+    heading: "Casos de uso",
+    links: [
+      { href: "/es/casos-de-uso/", label: "Todos los casos de uso" },
+      { href: "/es/casos-de-uso/gestorias", label: "Gestorías" },
+      { href: "/es/casos-de-uso/abogados", label: "Abogados" },
+      { href: "/es/casos-de-uso/rrhh", label: "Recursos humanos" },
+      {
+        href: "/es/casos-de-uso/administradores-de-fincas",
+        label: "Administradores de fincas"
+      },
+      { href: "/es/casos-de-uso/autonomos", label: "Autónomos" }
+    ]
+  },
+  {
+    heading: "Sobre Fdo.",
+    links: [
+      { href: "/es/sobre", label: "Sobre Fdo." },
+      { href: "/es/novedades", label: "Novedades (changelog)" },
+      { href: "/es/roadmap", label: "Roadmap" },
+      { href: "/es/seguridad", label: "Seguridad y arquitectura" },
+      { href: "/es/privacidad", label: "Privacidad" },
+      { href: "/es/aviso-legal", label: "Aviso legal" },
+      { href: "/es/contacto", label: "Contacto" }
+    ]
+  },
+  {
+    heading: "Versión inglesa",
+    links: [{ href: "/en/", label: "English version" }]
+  },
+  {
+    heading: "Otros recursos",
+    links: [
+      { href: "/feed-es.xml", label: "RSS de novedades" },
+      { href: "/sitemap.xml", label: "sitemap.xml (para buscadores)" },
+      { href: "/humans.txt", label: "humans.txt" },
+      { href: "/.well-known/security.txt", label: "security.txt" }
+    ]
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/mapa-del-sitio", en: "/en/sitemap" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Mapa del sitio", url: "/es/mapa-del-sitio" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Mapa del sitio</span>
+  </nav>
+
+  <span class="kicker">Mapa del sitio</span>
+  <h1>Todas las páginas, en una lista.</h1>
+  <p class="lead">
+    Si has llegado aquí desde un buscador, desde un enlace antiguo o porque te perdiste,
+    abajo está todo lo que hay en fdo.app, agrupado.
+  </p>
+
+  {sections.map((s) => (
+    <section class="section">
+      <h2>{s.heading}</h2>
+      <ul>
+        {s.links.map((l) => (
+          <li><a href={l.href}>{l.label}</a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>

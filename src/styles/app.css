@@ -1,0 +1,61 @@
+/* Shared app shell + chrome styles for /es/app/ and /en/app/ pages. */
+
+html,
+body.app-body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body.app-body {
+  margin: 0;
+}
+
+/* Quiet scrollbars throughout the app — only visible on hover.
+   Webkit (Chrome/Edge/Safari) + Firefox both supported. */
+body.app-body {
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+
+body.app-body *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+body.app-body *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body.app-body *::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+body.app-body *:hover::-webkit-scrollbar-thumb,
+body.app-body *::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+  background-clip: padding-box;
+}
+
+body.app-body *::-webkit-scrollbar-thumb:active {
+  background: var(--text-muted);
+  background-clip: padding-box;
+}
+
+body.app-body *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Respect the user's OS-level "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  body.app-body *,
+  body.app-body *::before,
+  body.app-body *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

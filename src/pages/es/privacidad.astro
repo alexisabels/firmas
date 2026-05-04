@@ -1,0 +1,127 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Privacidad — Fdo.";
+const description =
+  "Fdo. es una página estática. Tus PDFs no se envían a ningún servidor, no hay analítica de terceros y no se guarda nada que no pidas tú.";
+
+const lastUpdate = "27 de abril de 2026";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/privacidad", en: "/en/privacy" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Privacidad", url: "/es/privacidad" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Privacidad</span>
+  </nav>
+
+  <span class="kicker">Privacidad</span>
+  <h1>Lo que sabe esta página sobre ti.</h1>
+  <p class="lead">
+    Resumen rápido: Fdo. no manda tus archivos a ningún servidor, no usa analítica, no
+    incrusta nada de terceros y no necesita registro. Esta página explica exactamente qué se
+    procesa, dónde y por qué.
+  </p>
+  <p class="note">Última revisión: {lastUpdate}.</p>
+
+  <section class="section">
+    <h2>Qué hace Fdo. con tus PDFs</h2>
+    <p>
+      Cuando arrastras un PDF, el archivo se carga en memoria del navegador. Se procesa allí —
+      la firma se inserta usando librerías que se ejecutan en tu equipo — y el resultado se
+      guarda en tu disco cuando pulsas descargar. En ningún momento sale el archivo del
+      navegador.
+    </p>
+    <p>
+      Cuando cierras la pestaña, todo lo que estaba en memoria se libera. No hay base de datos,
+      no hay almacenamiento en la nube, no hay caché del lado del servidor.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Qué se guarda en el navegador</h2>
+    <p>
+      Por defecto, nada. Si activas la opción de recordar tu firma para futuras sesiones, se
+      guarda únicamente la imagen de la firma en el almacenamiento local del navegador
+      (<code>localStorage</code>) de tu equipo. Eso no se manda a ningún sitio: vive en tu
+      navegador y sólo tú puedes borrarlo (desde la propia app o limpiando los datos del
+      sitio).
+    </p>
+    <dl class="detail">
+      <dt>localStorage</dt>
+      <dd>Imagen de la firma, si la marcas como recordada. Tamaño máximo unos pocos MB.</dd>
+      <dt>cookies</dt>
+      <dd>Ninguna.</dd>
+      <dt>sessionStorage</dt>
+      <dd>Ninguna.</dd>
+    </dl>
+  </section>
+
+  <section class="section">
+    <h2>Qué pide el servidor</h2>
+    <p>
+      El servidor sirve archivos estáticos: el HTML de cada página y el JavaScript de la app.
+      No hay endpoint al que se mande nada. Los logs habituales de un servidor web
+      (<em>IP, user-agent, ruta solicitada, código HTTP</em>) sí existen — eso es inevitable
+      cuando el navegador pide una página — y se conservan según la política del proveedor de
+      hosting durante el tiempo necesario para detectar abusos. No se cruzan con nada más, no
+      hay perfil de usuario, no hay rastreo entre páginas.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Qué cargan las páginas</h2>
+    <ul>
+      <li>El propio HTML, CSS y JS, servidos desde el dominio de Fdo.</li>
+      <li>Una fuente tipográfica (Inter) servida desde el mismo dominio, sin pedirla a Google
+        Fonts ni a otro CDN.</li>
+      <li>Nada más. Sin Google Analytics, sin Hotjar, sin Sentry, sin píxeles.</li>
+    </ul>
+    <p>
+      Si abres las herramientas de desarrollo del navegador y miras la pestaña de red,
+      después de cargar la página inicial no se hace ninguna petición externa al firmar.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Esto no es firma electrónica reconocida</h2>
+    <p>
+      Fdo. coloca una imagen de firma sobre el PDF, lo que es legalmente aceptable como firma
+      simple en muchos contextos privados y comerciales. No es firma electrónica reconocida ni
+      cualificada según el reglamento eIDAS, y no equivale a usar un certificado digital. Para
+      trámites con la administración pública española usa
+      <a href="https://firmaelectronica.gob.es/Firma/es/Inicio.html" rel="noopener noreferrer" target="_blank">Autofirma</a>,
+      la herramienta oficial gratuita.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Cambios en esta política</h2>
+    <p>
+      Si esta política cambia, se anota la nueva fecha al principio de la página. No tenemos
+      forma de avisarte personalmente porque no sabemos quién eres.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Contacto</h2>
+    <p>
+      Si tienes una duda concreta sobre privacidad o detectas algo que esta página no
+      explique, escribe a <a href="mailto:hola@fdo.app">hola@fdo.app</a>.
+    </p>
+  </section>
+</BaseLayout>

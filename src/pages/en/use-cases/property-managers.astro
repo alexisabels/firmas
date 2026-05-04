@@ -1,0 +1,116 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Fdo. for property managers — minutes and notices in batches";
+const description =
+  "After every meeting come the minutes and notices to send to owners. Fdo. signs every PDF in one pass.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{
+    es: "/es/casos-de-uso/administradores-de-fincas",
+    en: "/en/use-cases/property-managers"
+  }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Use cases", url: "/en/use-cases/" },
+      { name: "Property managers", url: "/en/use-cases/property-managers" }
+    ]}
+  />
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <a href="/en/use-cases/">Use cases</a>
+    <span class="crumb-sep">/</span>
+    <span>Property managers</span>
+  </nav>
+
+  <span class="kicker">Use case · Property managers</span>
+  <h1>Minutes, notices and certificates signed at the close of every building.</h1>
+  <p class="lead">
+    A property manager looking after forty buildings closes a stack of documents each month:
+    the latest meeting's minutes, dues notices, balance certificates for unit sales. Almost
+    all of them are signed by the manager before going out to chairs and owners.
+  </p>
+
+  <section class="section">
+    <h2>The problem</h2>
+    <p>
+      A meeting produces several documents at once: minutes, accounts annexes, individual
+      notifications when special assessments are approved, dues reminders. Multiply that by
+      forty buildings. Signing every PDF by hand is a long hour at month's end, and the risk
+      of skipping an annex is real.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>The Fdo. flow</h2>
+    <ol class="steps">
+      <li>
+        <strong>Load the whole month's batch.</strong>
+        Minutes, notices, certificates — drag and drop the entire folder.
+      </li>
+      <li>
+        <strong>Set up the signature once.</strong>
+        Manager's image, anchored to the "Property manager" label or to the fixed position
+        on the last page of the template.
+      </li>
+      <li>
+        <strong>Download the ZIP.</strong>
+        Each PDF keeps its filename — usually with the building code — ready to upload to the
+        document manager or attach to the email going out to each chair.
+      </li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Owner data</h2>
+    <p>
+      Minutes and notices may mention names, units and unpaid dues — personal data covered
+      by data protection law. Fdo. does not send those files to any server: signing happens
+      in the manager's browser and PDFs only go to the management's usual destination.
+    </p>
+    <div class="callout">
+      <p>
+        This fits the typical policy of many management firms not to use cloud services for
+        documents that mention debts or neighbour disputes.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>What it isn't</h2>
+    <p>
+      Fdo. places a simple signature. For certifications that require qualified electronic
+      signature from a chartered manager (for example, certificates filed at a notary's
+      office for a sale), the professional certificate is still required. Fdo. covers
+      everything else — the internal and owner-facing signatures.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="cta-row">
+      <a href="/en/app" class="btn btn-primary">Try it with one meeting</a>
+      <a href="/en/how-it-works" class="btn btn-ghost">See how it works →</a>
+    </div>
+  </section>
+
+  <nav class="case-nav" aria-label="Use case navigation">
+    <a href="/en/use-cases/hr" class="case-nav-prev">
+      <span class="case-nav-label">← Previous case</span>
+      <span class="case-nav-name">Human resources</span>
+    </a>
+    <a href="/en/use-cases/" class="case-nav-all">All use cases</a>
+    <a href="/en/use-cases/freelancers" class="case-nav-next">
+      <span class="case-nav-label">Next case →</span>
+      <span class="case-nav-name">Freelancers</span>
+    </a>
+  </nav>
+</BaseLayout>

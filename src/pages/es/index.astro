@@ -1,0 +1,146 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Fdo. — Firma varios PDFs en tu navegador";
+const description =
+  "Coloca tu firma sobre varios PDFs a la vez. Funciona en tu navegador: los archivos no salen del dispositivo.";
+
+const useCases = [
+  {
+    href: "/es/casos-de-uso/gestorias",
+    name: "Gestorías",
+    desc: "Firmar varios documentos a clientes en lote, en una sola sesión."
+  },
+  {
+    href: "/es/casos-de-uso/abogados",
+    name: "Abogados",
+    desc: "Firmar contratos y escritos repartidos entre varios expedientes."
+  },
+  {
+    href: "/es/casos-de-uso/rrhh",
+    name: "Recursos humanos",
+    desc: "Firmar nóminas y contratos laborales mes a mes sin abrirlos uno a uno."
+  },
+  {
+    href: "/es/casos-de-uso/administradores-de-fincas",
+    name: "Administradores de fincas",
+    desc: "Firmar actas y circulares al cierre de cada comunidad."
+  },
+  {
+    href: "/es/casos-de-uso/autonomos",
+    name: "Autónomos",
+    desc: "Firmar facturas y presupuestos sin abrir cada PDF en un visor distinto."
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/", en: "/en/" }}
+>
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://fdo.app/#website",
+          name: "Fdo.",
+          url: "https://fdo.app/",
+          inLanguage: "es-ES",
+          description
+        },
+        {
+          "@type": "SoftwareApplication",
+          name: "Fdo.",
+          url: "https://fdo.app/es/app",
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Web",
+          inLanguage: "es-ES",
+          description: "Firma varios PDFs en el navegador. Los archivos no se envían a ningún servidor.",
+          offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" }
+        }
+      ]
+    })}
+  />
+  <section class="hero">
+    <span class="kicker">Firma de PDFs en lote</span>
+    <h1>Firma varios PDFs sin abrirlos uno a uno.</h1>
+    <p class="lead">
+      Si firmas muchos PDFs parecidos —contratos, facturas, nóminas, actas— normalmente los
+      abres uno por uno, colocas la firma, exportas y repites. Fdo. lo hace de golpe: cargas
+      todos los PDFs, configuras la firma una vez y los descargas firmados.
+    </p>
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Abrir app</a>
+      <a href="/es/como-funciona" class="btn btn-ghost">Ver cómo funciona →</a>
+      <span class="cta-aside">Sin registro · Sin instalación</span>
+    </div>
+  </section>
+
+  <section class="section" id="privacidad">
+    <span class="kicker">Privacidad</span>
+    <h2>Nadie puede leer tus PDFs. Ni nosotros.</h2>
+    <p>
+      Esta es la parte importante. Tus archivos nunca salen de tu dispositivo: no se suben a
+      ningún servidor, no pasan por la nube, no quedan registrados en ningún sitio. Ni
+      nosotros podríamos leerlos aunque quisiéramos, porque no llegan a ninguna parte donde
+      podamos verlos.
+    </p>
+    <p>
+      La página que estás leyendo es estática. Todo el trabajo de firmar lo hace tu propio
+      navegador, con código que se ejecuta en tu ordenador. Cuando descargas el PDF firmado,
+      lo descargas de la memoria de tu dispositivo, no de internet.
+    </p>
+    <p>
+      Puedes desconectarte de la red después de cargar la app y firmar igualmente. Esa es la
+      mejor prueba de que nada se está enviando a ningún sitio.
+    </p>
+    <p>
+      <a href="/es/privacidad">Cómo se procesan los datos, en detalle →</a>
+    </p>
+  </section>
+
+  <section class="section" id="como-funciona">
+    <span class="kicker">El flujo</span>
+    <h2>Cómo funciona</h2>
+    <ol class="steps">
+      <li>
+        <strong>Cargas los PDFs.</strong>
+        Arrástralos al navegador o selecciónalos. Pueden ser uno o cien.
+      </li>
+      <li>
+        <strong>Preparas la firma una vez.</strong>
+        Subes una imagen de tu firma o la dibujas con el ratón. Decides en qué página y posición
+        debe aparecer.
+      </li>
+      <li>
+        <strong>Descargas todo firmado.</strong>
+        Cada PDF se procesa en tu dispositivo y se descarga ya firmado, en un ZIP o uno a uno.
+      </li>
+    </ol>
+    <p>
+      <a href="/es/como-funciona">Ver el proceso paso a paso, con detalles técnicos →</a>
+    </p>
+  </section>
+
+  <section class="section" id="casos-de-uso">
+    <span class="kicker">Para quién</span>
+    <h2>Casos de uso</h2>
+    <p class="note">Quien firma muchos PDFs parecidos suele acabar buscando esto.</p>
+    <ul class="use-case-list">
+      {useCases.map((uc) => (
+        <li>
+          <span class="uc-name"><a href={uc.href}>{uc.name}</a></span>
+          <p class="uc-desc">{uc.desc}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+</BaseLayout>

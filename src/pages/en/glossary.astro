@@ -1,0 +1,204 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Glossary — Fdo.";
+const description =
+  "Terms that appear in Fdo. and in any conversation about PDF signing: simple, advanced and qualified signature; eIDAS, FNMT, Autofirma, text anchoring, localStorage.";
+
+const terms = [
+  {
+    id: "simple-signature",
+    term: "Simple signature",
+    body: [
+      "An image of your signature placed on a PDF, without a digital certificate or extra authentication. This is what Fdo. does.",
+      "It is valid in many private and commercial contexts (contracts between companies, quotes, internal certificates), but not the kind of signature public administrations require for online filings."
+    ]
+  },
+  {
+    id: "advanced-signature",
+    term: "Advanced electronic signature",
+    body: [
+      "A signature uniquely linked to the signer, capable of identifying them, and created with means under their sole control (typically OTP via SMS, video identification or a cloud certificate).",
+      "Platforms like DocuSign, Signaturit or Adobe Sign typically offer advanced signature with a full audit trail. Useful when you need to record who signed, when, and from where."
+    ]
+  },
+  {
+    id: "qualified-signature",
+    term: "Qualified electronic signature",
+    body: [
+      "An advanced signature made with a qualified certificate issued by an authorised trust service provider. It is legally equivalent to a handwritten signature.",
+      "It is the kind required for filings with public administrations (tax authority, social security, courts). It is performed using the official electronic-signature tool issued by the relevant government."
+    ]
+  },
+  {
+    id: "eidas",
+    term: "eIDAS",
+    body: [
+      "Regulation (EU) 910/2014 on electronic identification and trust services. It defines the three categories of electronic signature (simple, advanced and qualified) and harmonises their validity across the European Union.",
+      "eIDAS 2 (2024) updates the framework and introduces the European Digital Identity Wallet."
+    ]
+  },
+  {
+    id: "fnmt",
+    term: "FNMT certificate",
+    body: [
+      "Digital certificate issued by the Spanish Royal Mint (Fábrica Nacional de Moneda y Timbre). It identifies the holder — natural person, legal entity or representative — to the Spanish administration.",
+      "It is one of the certificates accepted by every public-administration portal in Spain. Issued after in-person identification at an authorised office."
+    ]
+  },
+  {
+    id: "autofirma",
+    term: "Autofirma",
+    body: [
+      "Free desktop application from the Spanish Government for signing documents with a digital certificate. Runs on Windows, macOS and Linux.",
+      "It is the standard tool for filings with public administrations. It does not handle batches comfortably: each signature happens by opening the document."
+    ]
+  },
+  {
+    id: "lexnet",
+    term: "LexNET",
+    body: [
+      "Electronic court notification system run by the Spanish Ministry of Justice. Lawyers, court agents and other legal professionals receive and submit court documents through it using qualified electronic signature."
+    ]
+  },
+  {
+    id: "anchoring",
+    term: "Text anchoring",
+    body: [
+      "An automatic signature-placement mode in Fdo. The app looks for a specific text inside the PDF (for example, \"Signed:\" or \"The Director\") and places the signature image on or near that text.",
+      "Useful when the PDFs in the batch are not identical but share the same signing template. If the anchor lands off on some PDF, the review tab lets you fix it."
+    ]
+  },
+  {
+    id: "ocr",
+    term: "OCR",
+    body: [
+      "Optical Character Recognition. A technology that turns images of text into selectable text.",
+      "If a PDF is a scan with no OCR layer, its content is just an image and text anchoring will not work. Fdo. detects it and warns you."
+    ]
+  },
+  {
+    id: "localstorage",
+    term: "localStorage",
+    body: [
+      "Browser storage. Each website can save small amounts of data (a few MB) on the user's device.",
+      "Fdo. uses localStorage only when the user enables \"remember signature\": it stores the signature image so it is available in the next session. It is not sent to any server."
+    ]
+  },
+  {
+    id: "wasm",
+    term: "WebAssembly (WASM)",
+    body: [
+      "A portable binary format that runs in the browser at near-native speed. It allows code compiled from C, Rust or C++ to run alongside JavaScript.",
+      "Fdo. mostly uses JavaScript (pdf-lib and pdf.js). Some optimisations inside pdf.js use WASM internally, but it is not the critical path."
+    ]
+  },
+  {
+    id: "pdf-lib",
+    term: "pdf-lib",
+    body: [
+      "Open-source JavaScript library for creating and modifying PDFs. Fdo. uses it to embed the signature image on each PDF.",
+      "Embedding the signature as a PDF object — rather than flattening it over the entire page — keeps the document light and editable."
+    ]
+  },
+  {
+    id: "pdf-js",
+    term: "pdf.js",
+    body: [
+      "Mozilla's library for rendering PDFs in the browser. It is the library Firefox uses internally to display the PDFs you open.",
+      "Fdo. uses it to render thumbnails and to let you see where the signature will land before applying it to the batch."
+    ]
+  },
+  {
+    id: "dnie",
+    term: "DNIe",
+    body: [
+      "The Spanish electronic National Identity card. It carries a qualified digital certificate that allows signing documents with the same legal validity as a handwritten signature.",
+      "To use it you need a card reader, or a phone with NFC and the latest version of the DNIe app."
+    ]
+  }
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  alternates={{ es: "/es/glosario", en: "/en/glossary" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Home", url: "/en/" },
+      { name: "Glossary", url: "/en/glossary" }
+    ]}
+  />
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "DefinedTermSet",
+      "@id": "https://fdo.app/en/glossary#termset",
+      name: "Fdo. glossary",
+      url: "https://fdo.app/en/glossary",
+      inLanguage: "en",
+      hasDefinedTerm: terms.map((t) => ({
+        "@type": "DefinedTerm",
+        "@id": `https://fdo.app/en/glossary#${t.id}`,
+        name: t.term,
+        description: t.body.join(" "),
+        inDefinedTermSet: "https://fdo.app/en/glossary#termset",
+        url: `https://fdo.app/en/glossary#${t.id}`
+      }))
+    })}
+  />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/en/">Home</a>
+    <span class="crumb-sep">/</span>
+    <span>Glossary</span>
+  </nav>
+
+  <span class="kicker">Glossary</span>
+  <h1>Terms that come up in any conversation about signing.</h1>
+  <p class="lead">
+    Read about electronic signature for a while and the jargon piles up — partly legal,
+    partly technical. This page explains the relevant terms in the context of Fdo. with
+    short, practical definitions.
+  </p>
+
+  <nav class="glossary-toc" aria-label="Glossary terms">
+    {terms.map((t, i) => (
+      <>
+        <a href={`#${t.id}`}>{t.term}</a>
+        {i < terms.length - 1 && <span class="toc-sep">·</span>}
+      </>
+    ))}
+  </nav>
+
+  <dl class="glossary">
+    {terms.map((t) => (
+      <>
+        <dt id={t.id}>{t.term}</dt>
+        <dd>
+          {t.body.map((p) => <p>{p}</p>)}
+        </dd>
+      </>
+    ))}
+  </dl>
+
+  <section class="section">
+    <h2>Missing a term?</h2>
+    <p>
+      If you bump into one that isn't here, write to
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a>. If it's relevant, it gets added.
+    </p>
+    <div class="cta-row">
+      <a href="/en/comparison" class="btn btn-primary">Compare tools</a>
+      <a href="/en/faq" class="btn btn-ghost">FAQ →</a>
+    </div>
+  </section>
+</BaseLayout>

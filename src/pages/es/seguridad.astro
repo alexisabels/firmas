@@ -1,0 +1,168 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
+
+const title = "Seguridad — Fdo.";
+const description =
+  "Detalles técnicos de seguridad de Fdo.: arquitectura, qué se ejecuta dónde, dependencias, cómo verificar y cómo divulgar vulnerabilidades.";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="es"
+  alternates={{ es: "/es/seguridad", en: "/en/security" }}
+>
+  <BreadcrumbsJsonLd
+    slot="head"
+    crumbs={[
+      { name: "Inicio", url: "/es/" },
+      { name: "Seguridad", url: "/es/seguridad" }
+    ]}
+  />
+
+  <nav class="crumbs" aria-label="Migas de pan">
+    <a href="/es/">Inicio</a>
+    <span class="crumb-sep">/</span>
+    <span>Seguridad</span>
+  </nav>
+
+  <span class="kicker">Seguridad</span>
+  <h1>Lo que tu departamento de IT necesita saber.</h1>
+  <p class="lead">
+    Esta página resume cómo está construida Fdo., qué se ejecuta dónde y cómo se puede
+    verificar. Está pensada para que un responsable de seguridad o de protección de datos
+    pueda evaluar el uso de Fdo. en una empresa sin tener que pedir información extra.
+  </p>
+
+  <section class="section">
+    <h2>Arquitectura</h2>
+    <p>
+      Fdo. es una aplicación web estática. El servidor sirve únicamente HTML, CSS, JS y
+      assets (fuentes, iconos, sitemap). No hay endpoint que reciba datos, no hay base de
+      datos, no hay capa de autenticación.
+    </p>
+    <dl class="detail">
+      <dt>Frontend</dt>
+      <dd>Astro 4 (HTML/CSS estático generado en build) + React 18 (sólo en las rutas <code>/es/app</code> y <code>/en/app</code>).</dd>
+      <dt>Procesamiento PDF</dt>
+      <dd><a href="https://mozilla.github.io/pdf.js/" rel="noopener noreferrer" target="_blank">pdf.js</a> (visualización) y <a href="https://pdf-lib.js.org/" rel="noopener noreferrer" target="_blank">pdf-lib</a> (escritura). Ambas en JavaScript, ejecutadas en el navegador.</dd>
+      <dt>Empaquetado</dt>
+      <dd><a href="https://github.com/Stuk/jszip" rel="noopener noreferrer" target="_blank">JSZip</a> para generar el archivo ZIP de descarga, también en cliente.</dd>
+      <dt>Backend</dt>
+      <dd>Ninguno. Servidor estático.</dd>
+    </dl>
+  </section>
+
+  <section class="section">
+    <h2>Qué viaja por la red</h2>
+    <p>Cuando abres Fdo., el navegador descarga:</p>
+    <ul>
+      <li>Las páginas HTML del sitio.</li>
+      <li>Los bundles de JavaScript de la app (sólo al entrar en <code>/es/app</code> o <code>/en/app</code>).</li>
+      <li>Los CSS asociados.</li>
+      <li>La fuente Inter (servida desde el mismo dominio, no desde Google Fonts).</li>
+    </ul>
+    <p>
+      Al firmar un PDF <strong>no se hace ninguna petición HTTP de salida</strong>. Lo
+      puedes verificar tú mismo: abre las DevTools del navegador, pestaña Network, filtra
+      por XHR/Fetch, carga la app y firma un lote — verás cero peticiones nuevas durante
+      el procesamiento.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Datos que tocan disco</h2>
+    <dl class="detail">
+      <dt>Memoria del navegador</dt>
+      <dd>Los PDFs cargados viven aquí mientras la pestaña está abierta. Se liberan al cerrarla.</dd>
+      <dt>localStorage</dt>
+      <dd>Sólo si activas «recordar firma». Guarda la imagen de la firma. Se borra desde la propia app o limpiando los datos del sitio.</dd>
+      <dt>sessionStorage / IndexedDB / cookies</dt>
+      <dd>Ninguno.</dd>
+      <dt>Disco del sistema</dt>
+      <dd>Sólo cuando pulsas descargar. El archivo va a tu carpeta de descargas estándar.</dd>
+    </dl>
+  </section>
+
+  <section class="section">
+    <h2>Logs del servidor</h2>
+    <p>
+      Como cualquier servidor web, el proveedor de hosting registra peticiones (IP,
+      user-agent, ruta, código HTTP). Esos logs se conservan según la política del
+      proveedor durante el tiempo necesario para detectar abusos. No se cruzan con nada
+      más, no se generan perfiles de usuario y no se comparten con terceros.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Política de Subresource Integrity y CSP</h2>
+    <p>
+      Las páginas estáticas no cargan recursos externos: todo el JS, CSS y fuentes vienen
+      del propio dominio. Esto reduce la superficie a un único origen y elimina la
+      necesidad de SRI para terceros (no hay terceros).
+    </p>
+    <p>
+      Una Content Security Policy razonable para Fdo. es:
+    </p>
+    <pre><code>default-src 'self';
+img-src 'self' data: blob:;
+style-src 'self' 'unsafe-inline';
+script-src 'self';
+font-src 'self';
+connect-src 'self' blob:;
+worker-src 'self' blob:;
+object-src 'none';
+base-uri 'self';
+form-action 'none';
+frame-ancestors 'none';</code></pre>
+    <p>
+      <code>blob:</code> es necesario para los workers de pdf.js y para crear los
+      archivos firmados antes de la descarga. <code>'unsafe-inline'</code> en
+      <code>style-src</code> se debe a estilos inline puntuales generados por Astro; se
+      puede eliminar reescribiendo esos estilos en CSS modules si fuera obligatorio.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Dependencias y suministros</h2>
+    <p>
+      Las dependencias principales (Astro, React, pdf-lib, pdf.js, JSZip, Inter) son
+      paquetes públicos de npm con mantenimiento activo y miles de descargas semanales.
+      Fdo. fija versiones concretas en <code>package-lock.json</code> y el build se hace
+      desde ese lockfile.
+    </p>
+    <p>
+      Si tu organización requiere un análisis SBOM o un escaneo de vulnerabilidades sobre
+      las dependencias antes de aprobar el uso, escribe a
+      <a href="mailto:hola@fdo.app">hola@fdo.app</a> y se facilita la versión exacta y un
+      informe.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Divulgación responsable</h2>
+    <p>
+      Si encuentras una vulnerabilidad —por ejemplo, una forma de exfiltrar PDFs cargados
+      o una inyección de scripts en la página— escribe a
+      <a href="mailto:seguridad@fdo.app">seguridad@fdo.app</a> con los detalles
+      reproducibles. Se contesta en el mismo día laborable. No hay programa de
+      recompensas formal, pero se reconoce públicamente al investigador (con su permiso).
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Para auditar antes de aprobar el uso</h2>
+    <ul>
+      <li>Abrir <code>/es/app</code> en una pestaña limpia con DevTools abiertas.</li>
+      <li>Verificar la pestaña Network: carga inicial sólo desde <code>fdo.app</code>.</li>
+      <li>Cargar un PDF de prueba. Confirmar cero peticiones de salida durante el procesamiento.</li>
+      <li>Inspeccionar <code>localStorage</code> y <code>sessionStorage</code>: vacíos salvo si activas «recordar firma».</li>
+      <li>Cerrar la pestaña, reabrir <code>/es/app</code>: la firma marcada como recordada sigue ahí; ningún otro dato persiste.</li>
+    </ul>
+    <div class="cta-row">
+      <a href="/es/app" class="btn btn-primary">Auditar la app</a>
+      <a href="/es/privacidad" class="btn btn-ghost">Política de privacidad →</a>
+    </div>
+  </section>
+</BaseLayout>

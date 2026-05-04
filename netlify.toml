@@ -1,0 +1,18 @@
+# Netlify configuration. Headers live in `public/_headers` so they ship
+# alongside other static assets; this file declares the build settings.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/sitemap"
+  to = "/sitemap.xml"
+  status = 301
+
+# Force the framework's 404 to be served with a 404 status (Netlify
+# defaults to 200 for unmatched routes if this isn't set).
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404

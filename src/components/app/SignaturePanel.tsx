@@ -1,0 +1,470 @@
+import { useMemo, useState } from "react";
+import styles from "./SignaturePanel.module.css";
+import RangeInput from "./RangeInput";
+import type {
+  AnchorPlacement,
+  CustomKeyword,
+  Locale,
+  PageRule,
+  PdfDocEntry,
+  Signature
+} from "./lib/types";
+import { t } from "./lib/i18n";
+import { pagesForRule } from "./lib/pageRanges";
+
+interface Props {
+  locale: Locale;
+  pdf: PdfDocEntry | null;
+  signature: Signature | null;
+  customKeywords: CustomKeyword[];
+  onCustomKeywordsChange: (next: CustomKeyword[]) => void;
+  onConfigChange: (
+    next: Partial<PdfDocEntry["config"]>,
+    options: { historyDebounce?: boolean; flushHistory?: boolean }
+  ) => void;
+  onOpenManager: () => void;
+}
+
+export default function SignaturePanel({
+  locale,
+  pdf,
+  signature,
+  customKeywords,
+  onCustomKeywordsChange,
+  onConfigChange,
+  onOpenManager
+}: Props) {
+  const cfg = pdf?.config ?? null;
+
+  const willSignText = useMemo(() => {
+    if (!pdf || !cfg) return null;
+    const pages = pagesForRule(cfg.pageRule, pdf.pageCount);
+    const n = pages.length;
+    if (n === 0) return t(locale, "panel.willSignNone");
+    if (n === 1) return t(locale, "panel.willSignOne", { total: pdf.pageCount });
+    return t(locale, "panel.willSign", { n, total: pdf.pageCount });
+  }, [pdf, cfg, locale]);
+
+  // (Anchor detection now lives in PdfViewer as inline highlights.)
+
+  return (
+    <aside className={styles.panel}>
+      <Block>
+        <h3 className={styles.blockTitle}>{t(locale, "panel.activeSignature")}</h3>
+        {signature ? (
+          <div className={styles.activeSig}>
+            <div className={styles.sigPreview}>
+              <img src={signature.source.dataUrl} alt="" />
+            </div>
+            <div className={styles.activeSigMeta}>
+              <span className={styles.activeSigName} title={signature.name}>
+                {signature.name}
+              </span>
+              <button
+                type="button"
+                className={styles.linkBtn}
+                onClick={onOpenManager}
+              >
+                {t(locale, "panel.changeSignature")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={styles.fullBtn}
+            onClick={onOpenManager}
+          >
+            {t(locale, "panel.selectSignature")}
+          </button>
+        )}
+      </Block>
+
+      <Block>
+        <h3 className={styles.blockTitle}>{t(locale, "panel.position")}</h3>
+        {!pdf || !cfg ? (
+          <p className={styles.placeholder}>—</p>
+        ) : (
+          <>
+            <Field
+              label={t(locale, "panel.x")}
+              suffix="pt"
+              min={0}
+              max={pdf.firstPageWidth}
+              step={1}
+              value={cfg.x}
+              onChange={(v) =>
+                onConfigChange({ x: v }, { historyDebounce: true })
+              }
+              onCommit={() => onConfigChange({}, { flushHistory: true })}
+            />
+            <Field
+              label={t(locale, "panel.y")}
+              suffix="pt"
+              min={0}
+              max={pdf.firstPageHeight}
+              step={1}
+              value={cfg.y}
+              onChange={(v) =>
+                onConfigChange({ y: v }, { historyDebounce: true })
+              }
+              onCommit={() => onConfigChange({}, { flushHistory: true })}
+            />
+            <Field
+              label={t(locale, "panel.width")}
+              suffix="pt"
+              min={20}
+              max={pdf.firstPageWidth}
+              step={1}
+              value={cfg.width}
+              onChange={(v) => {
+                const ar = signature?.aspectRatio ?? cfg.height / cfg.width;
+                onConfigChange(
+                  { width: v, height: v * ar },
+                  { historyDebounce: true }
+                );
+              }}
+              onCommit={() => onConfigChange({}, { flushHistory: true })}
+            />
+            <Field
+              label={t(locale, "panel.rotation")}
+              suffix="°"
+              min={-180}
+              max={180}
+              step={1}
+              value={cfg.rotation}
+              onChange={(v) =>
+                onConfigChange({ rotation: v }, { historyDebounce: true })
+              }
+              onCommit={() => onConfigChange({}, { flushHistory: true })}
+            />
+            <Field
+              label={t(locale, "panel.opacity")}
+              suffix=""
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={cfg.opacity}
+              valueFormatter={(v) => v.toFixed(2)}
+              onChange={(v) =>
+                onConfigChange({ opacity: v }, { historyDebounce: true })
+              }
+              onCommit={() => onConfigChange({}, { flushHistory: true })}
+            />
+          </>
+        )}
+      </Block>
+
+      <Block>
+        <h3 className={styles.blockTitle}>{t(locale, "panel.pages")}</h3>
+        {!pdf || !cfg ? (
+          <p className={styles.placeholder}>—</p>
+        ) : (
+          <>
+            <RuleRadios
+              locale={locale}
+              rule={cfg.pageRule}
+              onChange={(rule) =>
+                onConfigChange({ pageRule: rule }, { flushHistory: true })
+              }
+            />
+            {cfg.pageRule.kind === "custom" && (
+              <RangeInput
+                value={cfg.pageRule.expression}
+                totalPages={pdf.pageCount}
+                placeholder={t(locale, "panel.rangePlaceholder")}
+                errorLabel={t(locale, "panel.rangeError")}
+                onChange={(value) =>
+                  onConfigChange(
+                    { pageRule: { kind: "custom", expression: value } },
+                    { historyDebounce: true }
+                  )
+                }
+              />
+            )}
+            {willSignText && <p className={styles.willSign}>{willSignText}</p>}
+          </>
+        )}
+      </Block>
+
+      <Block>
+        <h3 className={styles.blockTitle}>
+          {t(locale, "panel.customKeywordsTitle")}
+        </h3>
+        <CustomKeywordsBlock
+          locale={locale}
+          keywords={customKeywords}
+          onChange={onCustomKeywordsChange}
+        />
+      </Block>
+
+      <Block>
+        <p className={styles.shortcuts}>{t(locale, "panel.shortcuts")}</p>
+      </Block>
+    </aside>
+  );
+}
+
+function Block({ children }: { children: React.ReactNode }) {
+  return <section className={styles.block}>{children}</section>;
+}
+
+interface FieldProps {
+  label: string;
+  suffix?: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  valueFormatter?: (v: number) => string;
+  onChange: (v: number) => void;
+  onCommit: () => void;
+}
+
+function Field({
+  label,
+  suffix,
+  min,
+  max,
+  step,
+  value,
+  valueFormatter,
+  onChange,
+  onCommit
+}: FieldProps) {
+  const display = valueFormatter ? valueFormatter(value) : Math.round(value).toString();
+  return (
+    <div className={styles.field}>
+      <label className={styles.fieldLabel}>{label}</label>
+      <input
+        type="range"
+        className={styles.range}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        onMouseUp={onCommit}
+        onTouchEnd={onCommit}
+        onKeyUp={onCommit}
+      />
+      <span className={styles.fieldValue}>
+        <input
+          type="number"
+          className={styles.numInput}
+          min={min}
+          max={max}
+          step={step}
+          value={display}
+          onChange={(e) => {
+            const v = parseFloat(e.target.value);
+            if (!isNaN(v)) onChange(Math.max(min, Math.min(max, v)));
+          }}
+          onBlur={onCommit}
+        />
+        {suffix && <span className={styles.suffix}>{suffix}</span>}
+      </span>
+    </div>
+  );
+}
+
+function RuleRadios({
+  locale,
+  rule,
+  onChange
+}: {
+  locale: Locale;
+  rule: PageRule;
+  onChange: (next: PageRule) => void;
+}) {
+  const opts: Array<{ kind: PageRule["kind"]; label: string }> = [
+    { kind: "first", label: t(locale, "panel.rule.first") },
+    { kind: "last", label: t(locale, "panel.rule.last") },
+    { kind: "all", label: t(locale, "panel.rule.all") },
+    { kind: "odd", label: t(locale, "panel.rule.odd") },
+    { kind: "even", label: t(locale, "panel.rule.even") },
+    { kind: "custom", label: t(locale, "panel.rule.custom") }
+  ];
+  return (
+    <div className={styles.radioGroup} role="radiogroup">
+      {opts.map((o) => (
+        <label key={o.kind} className={styles.radioRow}>
+          <input
+            type="radio"
+            name="page-rule"
+            checked={rule.kind === o.kind}
+            onChange={() => {
+              if (o.kind === "custom") {
+                onChange({
+                  kind: "custom",
+                  expression:
+                    rule.kind === "custom" ? rule.expression : ""
+                });
+              } else {
+                onChange({ kind: o.kind } as PageRule);
+              }
+            }}
+          />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function CustomKeywordsBlock({
+  locale,
+  keywords,
+  onChange
+}: {
+  locale: Locale;
+  keywords: CustomKeyword[];
+  onChange: (next: CustomKeyword[]) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const [draftPlacement, setDraftPlacement] =
+    useState<AnchorPlacement>("below");
+
+  function add() {
+    const value = draft.trim();
+    if (!value) return;
+    if (
+      keywords.some((k) => k.text.toLowerCase() === value.toLowerCase())
+    ) {
+      setDraft("");
+      return;
+    }
+    onChange([...keywords, { text: value, placement: draftPlacement }]);
+    setDraft("");
+  }
+
+  function remove(text: string) {
+    onChange(keywords.filter((k) => k.text !== text));
+  }
+
+  function setPlacement(text: string, placement: AnchorPlacement) {
+    onChange(
+      keywords.map((k) => (k.text === text ? { ...k, placement } : k))
+    );
+  }
+
+  return (
+    <>
+      <p className={styles.anchorHint}>
+        {t(locale, "panel.customKeywordsHint")}
+      </p>
+      {keywords.length > 0 && (
+        <ul className={styles.kwList}>
+          {keywords.map((kw) => (
+            <li key={kw.text} className={styles.kwItem}>
+              <span className={styles.kwText} title={kw.text}>
+                {kw.text}
+              </span>
+              <PlacementPicker
+                value={kw.placement}
+                onChange={(p) => setPlacement(kw.text, p)}
+                locale={locale}
+              />
+              <button
+                type="button"
+                className={styles.kwRemove}
+                aria-label={t(locale, "panel.customKeywordsRemove")}
+                title={t(locale, "panel.customKeywordsRemove")}
+                onClick={() => remove(kw.text)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={styles.kwAddRow}>
+        <input
+          type="text"
+          className={styles.kwInput}
+          value={draft}
+          placeholder={t(locale, "panel.customKeywordsPlaceholder")}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+        />
+        <button
+          type="button"
+          className={styles.kwAddBtn}
+          onClick={add}
+          disabled={!draft.trim()}
+        >
+          {t(locale, "panel.customKeywordsAdd")}
+        </button>
+      </div>
+      <div className={styles.kwAddRowSecondary}>
+        <span className={styles.kwAddRowLabel}>
+          {t(locale, "panel.customKeywordsNewPlacement")}
+        </span>
+        <PlacementPicker
+          value={draftPlacement}
+          onChange={setDraftPlacement}
+          locale={locale}
+        />
+      </div>
+    </>
+  );
+}
+
+function PlacementPicker({
+  value,
+  onChange,
+  locale
+}: {
+  value: AnchorPlacement;
+  onChange: (next: AnchorPlacement) => void;
+  locale: Locale;
+}) {
+  const opts: Array<{ kind: AnchorPlacement; label: string; aria: string }> = [
+    {
+      kind: "above",
+      label: "↑",
+      aria: t(locale, "panel.anchorAbove")
+    },
+    {
+      kind: "below",
+      label: "↓",
+      aria: t(locale, "panel.anchorBelow")
+    },
+    {
+      kind: "right",
+      label: "→",
+      aria: t(locale, "panel.anchorRight")
+    }
+  ];
+  return (
+    <div
+      className={styles.placementPicker}
+      role="radiogroup"
+      aria-label={t(locale, "panel.customKeywordsPlacementLabel")}
+    >
+      {opts.map((o) => (
+        <button
+          key={o.kind}
+          type="button"
+          role="radio"
+          aria-checked={value === o.kind}
+          aria-label={o.aria}
+          title={o.aria}
+          className={
+            value === o.kind
+              ? `${styles.placementBtn} ${styles.placementBtnActive}`
+              : styles.placementBtn
+          }
+          onClick={() => onChange(o.kind)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
