@@ -93,7 +93,13 @@ export default function SignatureManager(props: Props) {
 
   return (
     <>
-      <div className={styles.overlay} role="presentation">
+      <div
+        className={styles.overlay}
+        role="presentation"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
         <div
           ref={dialogRef}
           className={styles.dialog}

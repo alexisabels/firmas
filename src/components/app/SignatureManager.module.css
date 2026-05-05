@@ -357,12 +357,21 @@
   background: var(--text);
   color: var(--bg);
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease,
+    border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
 
-.primaryBtn:hover {
+.primaryBtn:hover:not(:disabled) {
   background: #000;
   border-color: #000;
+  color: var(--bg);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.primaryBtn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 .primaryBtn:disabled {
@@ -370,4 +379,11 @@
   border-color: var(--border-strong);
   color: var(--text-muted);
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryBtn:hover:not(:disabled),
+  .primaryBtn:active:not(:disabled) {
+    transform: none;
+  }
 }

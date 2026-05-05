@@ -404,12 +404,28 @@
   padding: 6px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease,
+    border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
 
 .onboardingCta:hover {
   background: #000;
   border-color: #000;
+  color: var(--bg);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.onboardingCta:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboardingCta:hover,
+  .onboardingCta:active {
+    transform: none;
+  }
 }
 
 @keyframes fdo-spin {
