@@ -15,11 +15,13 @@ const es: Dict = {
   "topbar.applyAllConfirmText":
     "Se copiarán la firma, posición, tamaño, rotación, opacidad y regla de páginas del PDF actual al resto de PDFs en la lista. Esto sobrescribe la configuración existente.",
   "topbar.applyAllConfirmOk": "Aplicar a todos",
+  "topbar.applyAllReason.needTwoPdfs": "Necesitas al menos dos PDFs en la lista.",
   "common.cancel": "Cancelar",
   "common.delete": "Eliminar",
   "common.save": "Guardar",
   "common.close": "Cerrar",
   "common.confirm": "Confirmar",
+  "common.undo": "Deshacer",
   "list.add": "+ Añadir PDFs",
   "list.clear": "Vaciar lista",
   "list.clearConfirmTitle": "Vaciar lista de PDFs",
@@ -73,9 +75,9 @@ const es: Dict = {
   "panel.willSignOne": "Se firmará 1 de {total} páginas",
   "panel.willSignNone": "No se firmará ninguna página",
   "panel.shortcuts":
-    "Atajos: ⌫ borrar firma, ←→↑↓ mover, R rotar, Shift mover sin imán, Ctrl+Z deshacer.",
+    "Atajos: ⌫ deseleccionar firma, ←→↑↓ mover, R rotar, Shift mover sin imán, Ctrl+Z deshacer.",
   "panel.anchorsTitle": "Anclar a texto",
-  "panel.anchorsHint": "Detectado en esta página. Click en un anclaje para colocar la firma.",
+  "panel.anchorsHint": "Detectado en esta página. Pulsa un anclaje para colocar la firma.",
   "panel.anchorAbove": "Encima",
   "panel.anchorBelow": "Debajo",
   "panel.anchorRight": "Al lado",
@@ -86,7 +88,7 @@ const es: Dict = {
   "panel.anchorNotFoundIn": "{n} PDFs sin coincidencia",
   "panel.anchorNoneDetected":
     "No se detectó ningún texto reconocible en esta página.",
-  "panel.anchorsScanning": "Buscando...",
+  "panel.anchorsScanning": "Buscando…",
   "panel.customKeywordsTitle": "Mis textos para anclar",
   "panel.customKeywordsHint":
     "Añade frases que aparezcan en tus PDFs justo encima, debajo o al lado de donde va la firma. Se usarán para detectar dónde colocarla.",
@@ -116,8 +118,8 @@ const es: Dict = {
   "manager.drawEmpty": "Dibuja la firma antes de guardar.",
   "manager.namePlaceholder": "Nombre de la firma",
   "manager.nameRequired": "Pon un nombre a la firma.",
-  "sign.progress": "Firmando {current} de {total}...",
-  "sign.zipping": "Empaquetando ZIP...",
+  "sign.progress": "Firmando {current} de {total}…",
+  "sign.zipping": "Empaquetando ZIP…",
   "sign.success": "{n} PDFs firmados",
   "sign.successOne": "1 PDF firmado",
   "sign.partial": "{ok} firmados, {bad} con error",
@@ -125,8 +127,8 @@ const es: Dict = {
   "sign.errorEncrypted": "{file} está protegido y no se firmó",
   "sign.cancel": "Cancelar",
   "sign.cancelling": "Cancelando…",
-  "sign.cancelled": "Firmado cancelado · {ok} ya firmados se descargan",
-  "sign.cancelledNothing": "Firmado cancelado",
+  "sign.cancelled": "Firma cancelada · {ok} ya firmados se descargan",
+  "sign.cancelledNothing": "Firma cancelada",
   "sign.noSignatureSelected": "Selecciona una firma antes de firmar",
   "sign.nothingConfigured": "Configura al menos un PDF antes de firmar",
   "toast.beforeUnload": "Tienes PDFs cargados. Si cierras se perderán.",
@@ -151,12 +153,20 @@ const es: Dict = {
   "shortcuts.applyAllTitle": "Aplicar configuración",
   "shortcuts.applyAllText":
     "¿Quieres aplicar la configuración del PDF actual al resto?",
-  "viewer.zoomReset": "Doble clic para restablecer zoom"
+  "viewer.zoomReset": "Doble clic para restablecer zoom",
+  "viewer.handle.resize": "Redimensionar firma",
+  "viewer.handle.rotate": "Rotar firma",
+  "storage.unavailable":
+    "Tu navegador no permite guardar firmas. Lo que crees no se conservará al recargar.",
+  "upload.tooLarge": "La imagen es demasiado grande (máx 2 MB).",
+  "upload.notImage": "El archivo no es una imagen válida.",
+  "upload.empty": "La imagen está vacía.",
+  "upload.suggestPng": "Para fondo transparente, sube un PNG con alpha."
 };
 
 const en: Dict = {
   "topbar.brand": "Fdo.",
-  "topbar.backToSite": "Back to site",
+  "topbar.backToSite": "Back to homepage",
   "topbar.activeSignature": "Active signature",
   "topbar.noSignature": "No signature selected",
   "topbar.createNew": "+ Create new signature",
@@ -167,11 +177,13 @@ const en: Dict = {
   "topbar.applyAllConfirmText":
     "Signature, position, size, rotation, opacity and page rule from the current PDF will be copied to all other PDFs in the list. This overwrites their existing configuration.",
   "topbar.applyAllConfirmOk": "Apply to all",
+  "topbar.applyAllReason.needTwoPdfs": "You need at least two PDFs in the list.",
   "common.cancel": "Cancel",
   "common.delete": "Delete",
   "common.save": "Save",
   "common.close": "Close",
   "common.confirm": "Confirm",
+  "common.undo": "Undo",
   "list.add": "+ Add PDFs",
   "list.clear": "Clear list",
   "list.clearConfirmTitle": "Clear PDF list",
@@ -233,11 +245,11 @@ const en: Dict = {
   "panel.anchorRight": "Right",
   "panel.anchorApplyAll": "Apply to all PDFs",
   "panel.anchorApplyAllHint":
-    "Look up the same text in every PDF and place the signature in the same relative spot.",
+    "Find the same text in every PDF and place the signature at the same relative spot.",
   "panel.anchorAppliedAll": "Anchor applied to {n} PDFs",
   "panel.anchorNotFoundIn": "{n} PDFs without a match",
   "panel.anchorNoneDetected": "No recognizable text found on this page.",
-  "panel.anchorsScanning": "Scanning...",
+  "panel.anchorsScanning": "Scanning…",
   "panel.customKeywordsTitle": "My anchor texts",
   "panel.customKeywordsHint":
     "Add phrases that appear in your PDFs right above, below or next to where the signature goes. They'll be used to detect where to place it.",
@@ -267,13 +279,13 @@ const en: Dict = {
   "manager.drawEmpty": "Draw the signature before saving.",
   "manager.namePlaceholder": "Signature name",
   "manager.nameRequired": "Give the signature a name.",
-  "sign.progress": "Signing {current} of {total}...",
-  "sign.zipping": "Building ZIP...",
+  "sign.progress": "Signing {current} of {total}…",
+  "sign.zipping": "Packaging ZIP…",
   "sign.success": "{n} PDFs signed",
   "sign.successOne": "1 PDF signed",
   "sign.partial": "{ok} signed, {bad} with errors",
   "sign.error": "Error signing {file}",
-  "sign.errorEncrypted": "{file} is protected and was skipped",
+  "sign.errorEncrypted": "{file} is protected and was not signed",
   "sign.cancel": "Cancel",
   "sign.cancelling": "Cancelling…",
   "sign.cancelled": "Signing cancelled · {ok} already-signed PDFs are being downloaded",
@@ -301,7 +313,15 @@ const en: Dict = {
     "Could not display this page. The file may be damaged or contain a broken page.",
   "shortcuts.applyAllTitle": "Apply configuration",
   "shortcuts.applyAllText": "Apply current PDF configuration to all others?",
-  "viewer.zoomReset": "Double-click to reset zoom"
+  "viewer.zoomReset": "Double-click to reset zoom",
+  "viewer.handle.resize": "Resize signature",
+  "viewer.handle.rotate": "Rotate signature",
+  "storage.unavailable":
+    "Your browser does not allow saving signatures. What you create won't persist after reload.",
+  "upload.tooLarge": "Image is too large (max 2 MB).",
+  "upload.notImage": "File is not a valid image.",
+  "upload.empty": "Image is empty.",
+  "upload.suggestPng": "For a transparent background, upload a PNG with alpha."
 };
 
 const dicts: Record<Locale, Dict> = { es, en };
