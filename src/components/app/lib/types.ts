@@ -30,7 +30,32 @@ export interface PdfConfig {
   opacity: number;
   pageRule: PageRule;
   configured: boolean;
+  /** Global anchor rule: signer + viewer re-locate the signature on every
+   * targeted page by searching for `text`. Per-page exceptions live in
+   * `pageOverrides`. When the anchor is active and the text is NOT found on
+   * a page, that page is silently skipped (no signature drawn) — matches
+   * how DocuSign / Adobe Sign behave with `anchorIgnoreIfNotPresent`. */
+  anchor: { text: string; placement: AnchorPlacement } | null;
+  /** Per-page exceptions to the global rule. A "manual" override pins a fixed
+   * position/size/rotation on that page only; "skip" excludes the page from
+   * signing even if the page rule includes it. Manipulating the signature
+   * (drag/resize/rotate/arrows) on a page while an anchor is active writes
+   * here instead of clearing the anchor — so other pages keep following the
+   * rule. */
+  pageOverrides: Record<number, PageOverride>;
 }
+
+export type PageOverride =
+  | {
+      kind: "manual";
+      x: number;
+      y: number;
+      /** Optional: when omitted, fall back to cfg.width/height/rotation. */
+      width?: number;
+      height?: number;
+      rotation?: number;
+    }
+  | { kind: "skip" };
 
 export interface PdfDocEntry {
   id: string;

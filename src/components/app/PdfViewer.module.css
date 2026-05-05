@@ -358,3 +358,104 @@
   object-fit: contain;
   opacity: 0.5;
 }
+
+/* Status badge anchored above the signature box. Shows what's driving the
+   signature on the current page (anchor / manual override) and lets the
+   user revert a manual override back to the global rule. */
+.statusBadge {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  background: var(--bg);
+  white-space: nowrap;
+  pointer-events: auto;
+  z-index: 4;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusBadgeAnchored {
+  color: var(--ok, #1f7a3a);
+  border-color: color-mix(in srgb, var(--ok, #1f7a3a) 50%, transparent);
+  background: color-mix(in srgb, var(--ok, #1f7a3a) 8%, var(--bg));
+}
+
+.statusBadgeManual {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+
+.statusBadgeAction {
+  appearance: none;
+  font: inherit;
+  font-size: 11px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.statusBadgeAction:hover,
+.statusBadgeAction:focus-visible {
+  text-decoration-thickness: 2px;
+  outline: none;
+}
+
+/* "Anchor not found on this page" centered banner. Sits over the page so
+   the user understands why no signature is drawn here, and gives a one-
+   click action to skip the page or place a manual signature. */
+.notFoundBanner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg);
+  color: var(--text-soft);
+  font-size: 12px;
+  z-index: 4;
+  max-width: 80%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.notFoundBannerKw {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.notFoundBannerAction {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notFoundBannerAction:hover,
+.notFoundBannerAction:focus-visible {
+  text-decoration-thickness: 2px;
+  outline: none;
+}

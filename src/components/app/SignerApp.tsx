@@ -34,11 +34,13 @@ import type {
   AppState,
   CustomKeyword,
   Locale,
+  PageOverride,
   PdfConfig,
   PdfDocEntry,
   Signature,
   ToastMessage
 } from "./lib/types";
+import type { EffectiveState } from "./PdfViewer";
 import { t } from "./lib/i18n";
 import {
   QuotaError,
@@ -76,6 +78,7 @@ import { pagesForRule, ruleIncludesPage } from "./lib/pageRanges";
 import { clamp } from "./lib/geometry";
 import {
   findAnchorsOnPage,
+  getRelatedKeywords,
   placeAtAnchor
 } from "./lib/textAnchors";
 
@@ -97,6 +100,13 @@ type Action =
       patch: Partial<PdfConfig>;
       markConfigured: boolean;
     }
+  | {
+      type: "setPageOverride";
+      pdfId: string;
+      pageNumber: number;
+      override: PageOverride | null;
+    }
+  | { type: "clearAllPageOverrides"; pdfId: string }
   | { type: "applyConfigToAll"; sourceId: string }
   | { type: "setPdfs"; pdfs: PdfDocEntry[] }
   | { type: "setSignatures"; signatures: Signature[] }
@@ -176,6 +186,38 @@ function reducer(state: AppState, action: Action): AppState {
         )
       };
     }
+    case "setPageOverride": {
+      return {
+        ...state,
+        pdfs: state.pdfs.map((p) => {
+          if (p.id !== action.pdfId) return p;
+          const current = p.config.pageOverrides ?? {};
+          let next: Record<number, PageOverride>;
+          if (action.override === null) {
+            // Clear: omit the page key from the new map.
+            if (!(action.pageNumber in current)) return p;
+            next = { ...current };
+            delete next[action.pageNumber];
+          } else {
+            next = { ...current, [action.pageNumber]: action.override };
+          }
+          return {
+            ...p,
+            config: { ...p.config, pageOverrides: next, configured: true }
+          };
+        })
+      };
+    }
+    case "clearAllPageOverrides": {
+      return {
+        ...state,
+        pdfs: state.pdfs.map((p) =>
+          p.id === action.pdfId
+            ? { ...p, config: { ...p.config, pageOverrides: {} } }
+            : p
+        )
+      };
+    }
     case "applyConfigToAll": {
       const src = state.pdfs.find((p) => p.id === action.sourceId);
       if (!src) return state;
@@ -188,6 +230,10 @@ function reducer(state: AppState, action: Action): AppState {
                 ...p,
                 config: {
                   ...src.config,
+                  // Per-page overrides are document-specific (different
+                  // anchor positions on different PDFs), so we don't carry
+                  // them across — only the global anchor + base coords.
+                  pageOverrides: {},
                   configured: true
                 }
               }
@@ -271,7 +317,9 @@ function defaultPdfConfig(
     // (bottom-right of the last page) is enough to count as configured.
     // Otherwise the user has to pick a signature first, which forces the
     // configured state via the active-signature propagation effect.
-    configured: !!defaultSignatureId
+    configured: !!defaultSignatureId,
+    anchor: null,
+    pageOverrides: {}
   };
 }
 
@@ -692,6 +740,35 @@ export default function SignerApp({ locale }: Props) {
     [activePdf]
   );
 
+  // ----- Per-page override (with the same history hooks as onConfigChange) -----
+  const onPageOverrideChange = useCallback(
+    (
+      pageNumber: number,
+      override: PageOverride | null,
+      options: { historyDebounce?: boolean; flushHistory?: boolean }
+    ) => {
+      if (!activePdf) return;
+      const prev = activePdf.config;
+      pushHistory(activePdf.id, prev, !!options.historyDebounce);
+      dispatch({
+        type: "setPageOverride",
+        pdfId: activePdf.id,
+        pageNumber,
+        override
+      });
+      if (options.flushHistory) flushHistory(activePdf.id);
+    },
+    [activePdf]
+  );
+
+  // ----- Latest effective state from the viewer, used by the global keyboard
+  // ----- handler so arrow-key nudges add their delta to the right origin
+  // ----- (resolved-from-anchor coords, override coords, or cfg coords).
+  const effectiveRef = useRef<EffectiveState | null>(null);
+  const handleEffectiveChange = useCallback((state: EffectiveState | null) => {
+    effectiveRef.current = state;
+  }, []);
+
   // ----- Stable list-handlers (used by memoized PdfItem) -----
   const handleSelectPdf = useCallback((id: string) => {
     dispatch({ type: "selectPdf", id });
@@ -718,10 +795,12 @@ export default function SignerApp({ locale }: Props) {
     );
   }, [activePdf, state.pdfs, pushToast, locale]);
 
-  // ----- Custom keywords: on add or placement change, jump to the matching
-  // page and re-place. Without this, clicking ↑/↓/→ on an existing keyword
-  // would silently update the saved placement but leave the signature where
-  // it was, which feels broken from the user's POV.
+  // ----- Custom keywords: on add or placement change we activate per-page
+  // anchoring on the active PDF — the signer and the viewer will then re-
+  // resolve the keyword on each signed page so multipage docs with the
+  // signature label in different positions land in the right spot. We also
+  // seed (x, y) with the first match as a fallback for pages the keyword
+  // can't be found on.
   const handleCustomKeywordsChange = useCallback(
     async (next: CustomKeyword[]) => {
       const added = next.find(
@@ -733,7 +812,27 @@ export default function SignerApp({ locale }: Props) {
             const old = customKeywords.find((c) => c.text === k.text);
             return old && old.placement !== k.placement;
           }) ?? null;
+      const removed = customKeywords.find(
+        (k) => !next.some((n) => n.text === k.text)
+      );
       setCustomKeywords(next);
+
+      // If the user removed a keyword that was driving the active anchor on
+      // any PDF, drop the anchor on those configs so signing reverts to the
+      // single (x, y) fallback instead of silently using a now-stale text.
+      if (removed) {
+        for (const p of state.pdfs) {
+          if (p.config.anchor?.text === removed.text) {
+            dispatch({
+              type: "patchConfig",
+              pdfId: p.id,
+              patch: { anchor: null },
+              markConfigured: false
+            });
+          }
+        }
+      }
+
       const trigger = added ?? placementChanged;
       if (!trigger) return;
       if (!activePdf || activePdf.encrypted) return;
@@ -744,6 +843,7 @@ export default function SignerApp({ locale }: Props) {
       const allowed = new Set(pagesForRule(cfg.pageRule, activePdf.pageCount));
       if (allowed.size === 0) return;
       const pages = Math.min(activePdf.pageCount, 100);
+      const triggerVariants = getRelatedKeywords(trigger.text);
       for (let p = 1; p <= pages; p++) {
         if (!allowed.has(p)) continue;
         let found: Awaited<ReturnType<typeof findAnchorsOnPage>>;
@@ -752,8 +852,8 @@ export default function SignerApp({ locale }: Props) {
             activePdf.id,
             activePdf.arrayBuffer,
             p,
-            [trigger.text],
-            1
+            triggerVariants,
+            triggerVariants.length
           );
         } catch {
           continue;
@@ -769,22 +869,38 @@ export default function SignerApp({ locale }: Props) {
         dispatch({
           type: "patchConfig",
           pdfId: activePdf.id,
-          patch: { x, y },
+          patch: {
+            x,
+            y,
+            anchor: { text: trigger.text, placement: trigger.placement }
+          },
           markConfigured: true
         });
         if (p !== page) setPage(p);
         pushToast(
           "info",
-          t(locale, "toast.customAnchorPlaced", { page: p })
+          t(locale, "toast.customAnchorPlaced", { kw: trigger.text })
         );
         return;
       }
+      // Even if no match exists right now (e.g. the keyword targets a page
+      // outside the current rule), record the anchor on the config so the
+      // moment the rule expands or a matching page surfaces, signing picks
+      // it up. Skip the "placed" toast though — nothing was actually moved.
+      dispatch({
+        type: "patchConfig",
+        pdfId: activePdf.id,
+        patch: {
+          anchor: { text: trigger.text, placement: trigger.placement }
+        },
+        markConfigured: false
+      });
       pushToast(
         "info",
         t(locale, "toast.customAnchorNotFound", { kw: trigger.text })
       );
     },
-    [customKeywords, activePdf, page, locale, pushToast]
+    [customKeywords, activePdf, page, locale, pushToast, state.pdfs]
   );
 
 
@@ -1047,6 +1163,33 @@ export default function SignerApp({ locale }: Props) {
         if (e.key === "ArrowRight") dx = step;
         if (e.key === "ArrowUp") dy = step;
         if (e.key === "ArrowDown") dy = -step;
+        // Where to apply the nudge depends on what's currently driving the
+        // signature on this page: if an anchor is active or there's already
+        // a per-page override, write to the override so the global rule
+        // keeps applying on the OTHER pages. Otherwise write to cfg.x/y.
+        const eff = effectiveRef.current;
+        const writesToOverride =
+          !!cfg.anchor || cfg.pageOverrides?.[page] != null;
+        if (writesToOverride) {
+          if (!eff || eff.kind === "skip" || eff.kind === "notFound") {
+            // Nothing visible to nudge on this page — ignore.
+            return;
+          }
+          onPageOverrideChange(
+            page,
+            {
+              kind: "manual",
+              x: clamp(eff.x + dx, 0, activePdf.firstPageWidth),
+              y: clamp(eff.y + dy, 0, activePdf.firstPageHeight),
+              width: eff.width,
+              height: eff.height,
+              rotation: eff.rotation
+            },
+            { historyDebounce: false }
+          );
+          flushHistory(activePdf.id);
+          return;
+        }
         onConfigChange(
           {
             x: clamp(cfg.x + dx, 0, activePdf.firstPageWidth),
@@ -1063,6 +1206,24 @@ export default function SignerApp({ locale }: Props) {
         if (meta) return;
         e.preventDefault();
         const delta = e.shiftKey ? -90 : 90;
+        const eff = effectiveRef.current;
+        const writesToOverride =
+          !!cfg.anchor || cfg.pageOverrides?.[page] != null;
+        if (writesToOverride && eff && eff.kind !== "skip" && eff.kind !== "notFound") {
+          onPageOverrideChange(
+            page,
+            {
+              kind: "manual",
+              x: eff.x,
+              y: eff.y,
+              width: eff.width,
+              height: eff.height,
+              rotation: eff.rotation + delta
+            },
+            { flushHistory: true }
+          );
+          return;
+        }
         onConfigChange(
           { rotation: cfg.rotation + delta },
           { flushHistory: true }
@@ -1088,6 +1249,7 @@ export default function SignerApp({ locale }: Props) {
     helpOpen,
     managerOpen,
     onConfigChange,
+    onPageOverrideChange,
     page,
     signProgress,
     state.pdfs,
@@ -1242,6 +1404,8 @@ export default function SignerApp({ locale }: Props) {
               customKeywords={customKeywords}
               onPageChange={setPage}
               onConfigChange={onConfigChange}
+              onPageOverrideChange={onPageOverrideChange}
+              onEffectiveChange={handleEffectiveChange}
               registerEncrypted={handleRegisterEncrypted}
             />
           </div>
@@ -1268,6 +1432,12 @@ export default function SignerApp({ locale }: Props) {
             customKeywords={customKeywords}
             onCustomKeywordsChange={handleCustomKeywordsChange}
             onConfigChange={onConfigChange}
+            onClearAllPageOverrides={() => {
+              if (!activePdf) return;
+              pushHistory(activePdf.id, activePdf.config, false);
+              dispatch({ type: "clearAllPageOverrides", pdfId: activePdf.id });
+              flushHistory(activePdf.id);
+            }}
             onOpenManager={() => {
               setManagerInitialTab(state.signatures.length > 0 ? "saved" : "create");
               setManagerOpen(true);
@@ -1286,6 +1456,7 @@ export default function SignerApp({ locale }: Props) {
         onSave={(sig) => {
           dispatch({ type: "addSignature", signature: sig });
           pushToast("success", t(locale, "toast.signatureSaved"));
+          setManagerOpen(false);
         }}
         onDelete={(id) => {
           const orphaned = state.pdfs.filter(

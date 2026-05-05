@@ -16,6 +16,7 @@ import type {
   AnchorPlacement,
   CustomKeyword,
   Locale,
+  PageOverride,
   PdfDocEntry,
   Signature
 } from "./lib/types";
@@ -40,7 +41,8 @@ import {
   findAnchorsOnPage,
   getKeywordsFor,
   placeAtAnchor,
-  placementForCustomMatch
+  placementForCustomMatch,
+  resolveAnchorPosition
 } from "./lib/textAnchors";
 
 const ROTATE_HANDLE_OFFSET_PX = 25;
@@ -59,9 +61,32 @@ interface Props {
     next: Partial<PdfDocEntry["config"]>,
     options: { historyDebounce?: boolean; flushHistory?: boolean }
   ) => void;
+  /** Write or clear the per-page override on the active PDF. Pass `null`
+   * to clear; pass an override object to upsert. */
+  onPageOverrideChange: (
+    pageNumber: number,
+    override: PageOverride | null,
+    options: { historyDebounce?: boolean; flushHistory?: boolean }
+  ) => void;
+  /** Notify the parent of the signature's effective state on the current
+   * page so global handlers (keyboard nudge, etc.) can act on the right
+   * coords without recomputing the anchor lookup. */
+  onEffectiveChange?: (state: EffectiveState | null) => void;
   onAnchorPlaced?: (keyword: string, placement: AnchorPlacement) => void;
   registerEncrypted?: (id: string) => void;
 }
+
+export type EffectiveState =
+  | { kind: "skip" }
+  | { kind: "notFound" }
+  | {
+      kind: "anchored" | "manual" | "fixed";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      rotation: number;
+    };
 
 interface PageGeom {
   pageWidth: number;
@@ -101,6 +126,8 @@ export default function PdfViewer(props: Props) {
     page,
     customKeywords,
     onConfigChange,
+    onPageOverrideChange,
+    onEffectiveChange,
     onAnchorPlaced
   } = props;
 
@@ -516,8 +543,169 @@ export default function PdfViewer(props: Props) {
     if (!cfg) return;
     const placement = placementFor(anchor);
     const { x, y } = placeAtAnchor(anchor, cfg.width, cfg.height, placement);
-    onConfigChange({ x, y }, { flushHistory: true });
+    // Click on inline highlight = "anchor on this text". Setting cfg.anchor
+    // makes the signer re-locate the same text on every targeted page.
+    // Clear any pre-existing override on the current page so the anchor
+    // takes effect immediately here too.
+    onPageOverrideChange(page, null, { flushHistory: false });
+    onConfigChange(
+      { x, y, anchor: { text: anchor.text, placement } },
+      { flushHistory: true }
+    );
     onAnchorPlaced?.(anchor.text, placement);
+  }
+
+  // Effective state on this page: applies per-page overrides first, then
+  // the global anchor (search the page for cfg.anchor.text), then falls
+  // back to (cfg.x, cfg.y). When an anchor is active but the text is NOT
+  // found on this page, we surface that as `notFound` so the UI can hide
+  // the signature (matching DocuSign / Adobe Sign behaviour) — no more
+  // "signature lands at random coords on pages without the anchor".
+  const effective: EffectiveState | null = useMemo(() => {
+    if (!cfg) return null;
+    const override = cfg.pageOverrides?.[page];
+    if (override?.kind === "skip") return { kind: "skip" };
+    if (override?.kind === "manual") {
+      return {
+        kind: "manual",
+        x: override.x,
+        y: override.y,
+        width: override.width ?? cfg.width,
+        height: override.height ?? cfg.height,
+        rotation: override.rotation ?? cfg.rotation
+      };
+    }
+    if (cfg.anchor && viewTransform) {
+      const resolved = resolveAnchorPosition(
+        anchors,
+        cfg.anchor.text,
+        cfg.width,
+        cfg.height,
+        cfg.anchor.placement,
+        { width: viewTransform.pageWidth, height: viewTransform.pageHeight }
+      );
+      if (resolved) {
+        return {
+          kind: "anchored",
+          x: resolved.x,
+          y: resolved.y,
+          width: cfg.width,
+          height: cfg.height,
+          rotation: cfg.rotation
+        };
+      }
+      return { kind: "notFound" };
+    }
+    return {
+      kind: "fixed",
+      x: cfg.x,
+      y: cfg.y,
+      width: cfg.width,
+      height: cfg.height,
+      rotation: cfg.rotation
+    };
+  }, [
+    cfg?.anchor?.text,
+    cfg?.anchor?.placement,
+    cfg?.x,
+    cfg?.y,
+    cfg?.width,
+    cfg?.height,
+    cfg?.rotation,
+    cfg?.pageOverrides,
+    page,
+    anchors,
+    viewTransform?.pageWidth,
+    viewTransform?.pageHeight
+  ]);
+
+  // Convenience accessor used throughout the existing geometry code.
+  const effectivePos = useMemo(() => {
+    if (!effective || effective.kind === "skip" || effective.kind === "notFound") {
+      return null;
+    }
+    return { x: effective.x, y: effective.y };
+  }, [effective]);
+
+  // Notify parent of state changes so SignerApp can wire the keyboard
+  // nudge + indicators against the right coords / kind.
+  useEffect(() => {
+    onEffectiveChange?.(effective);
+  }, [effective, onEffectiveChange]);
+
+  // Decide where direct manipulation (drag/resize/rotate) should write.
+  // - Anchor active OR an override already exists on this page → write to
+  //   pageOverrides[page] so the global rule keeps applying everywhere else.
+  // - Otherwise (plain fixed mode) → write to cfg.x/y as before.
+  const writesToOverride =
+    !!cfg && (!!cfg.anchor || cfg.pageOverrides?.[page] != null);
+
+  function ensureOverrideSeed(): void {
+    // Called at the start of a manipulation. If we'll write to overrides
+    // and there isn't one yet on this page, seed it with the current
+    // effective position so the first delta has a stable origin.
+    if (!cfg || !writesToOverride) return;
+    if (cfg.pageOverrides?.[page]) return;
+    if (!effective || effective.kind === "skip" || effective.kind === "notFound") {
+      return;
+    }
+    onPageOverrideChange(
+      page,
+      {
+        kind: "manual",
+        x: effective.x,
+        y: effective.y,
+        width: effective.width,
+        height: effective.height,
+        rotation: effective.rotation
+      },
+      { flushHistory: false }
+    );
+  }
+
+  // Apply a position/size/rotation patch to wherever the active write
+  // target is — either pageOverrides[page] or cfg.
+  function applyManipulationPatch(
+    patch: {
+      x?: number;
+      y?: number;
+      width?: number;
+      height?: number;
+      rotation?: number;
+    },
+    options: { historyDebounce?: boolean; flushHistory?: boolean }
+  ) {
+    if (!cfg) return;
+    if (writesToOverride) {
+      const current = cfg.pageOverrides?.[page];
+      const base =
+        current?.kind === "manual"
+          ? current
+          : effective &&
+            effective.kind !== "skip" &&
+            effective.kind !== "notFound"
+            ? {
+                kind: "manual" as const,
+                x: effective.x,
+                y: effective.y,
+                width: effective.width,
+                height: effective.height,
+                rotation: effective.rotation
+              }
+            : null;
+      if (!base) return;
+      const next: PageOverride = {
+        kind: "manual",
+        x: patch.x ?? base.x,
+        y: patch.y ?? base.y,
+        width: patch.width ?? base.width,
+        height: patch.height ?? base.height,
+        rotation: patch.rotation ?? base.rotation
+      };
+      onPageOverrideChange(page, next, options);
+    } else {
+      onConfigChange(patch, options);
+    }
   }
 
   // ---- Signature interaction handlers ----
@@ -528,11 +716,14 @@ export default function PdfViewer(props: Props) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const p = localCanvasPoint(e);
     if (!p) return;
+    const startCx = effectivePos?.x ?? cfg.x;
+    const startCy = effectivePos?.y ?? cfg.y;
+    ensureOverrideSeed();
     const next: DragMode = {
       kind: "move",
       startCanvas: p,
-      startCx: cfg.x,
-      startCy: cfg.y
+      startCx,
+      startCy
     };
     dragRef.current = next;
     setDrag(next);
@@ -540,18 +731,27 @@ export default function PdfViewer(props: Props) {
 
   function startResize(e: React.PointerEvent) {
     if (!cfg || !signature || !viewTransform) return;
+    if (!effective || effective.kind === "skip" || effective.kind === "notFound") {
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const cx = effective.x;
+    const cy = effective.y;
+    const w = effective.width;
+    const h = effective.height;
+    const rot = effective.rotation;
+    ensureOverrideSeed();
     const tlOffsetWorld = rotatePoint(
-      { x: -cfg.width / 2, y: cfg.height / 2 },
+      { x: -w / 2, y: h / 2 },
       { x: 0, y: 0 },
-      -cfg.rotation
+      -rot
     );
     const next: DragMode = {
       kind: "resize",
-      anchorPdf: { x: cfg.x + tlOffsetWorld.x, y: cfg.y + tlOffsetWorld.y },
-      rotationDeg: cfg.rotation,
+      anchorPdf: { x: cx + tlOffsetWorld.x, y: cy + tlOffsetWorld.y },
+      rotationDeg: rot,
       aspectRatio: signature.aspectRatio
     };
     dragRef.current = next;
@@ -560,22 +760,28 @@ export default function PdfViewer(props: Props) {
 
   function startRotate(e: React.PointerEvent) {
     if (!cfg || !viewTransform) return;
+    if (!effective || effective.kind === "skip" || effective.kind === "notFound") {
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const p = localCanvasPoint(e);
     if (!p) return;
     const inS = inputScale();
+    const cx = effective.x;
+    const cy = effective.y;
+    ensureOverrideSeed();
     // PDF center → canvas-displayed coords.
     const center = {
-      x: cfg.x * inS,
-      y: (viewTransform.pageHeight - cfg.y) * inS
+      x: cx * inS,
+      y: (viewTransform.pageHeight - cy) * inS
     };
     const start = angleFromCenter(p, center);
     const next: DragMode = {
       kind: "rotate",
       startAngle: start,
-      startRotation: cfg.rotation
+      startRotation: effective.rotation
     };
     dragRef.current = next;
     setDrag(next);
@@ -601,7 +807,7 @@ export default function PdfViewer(props: Props) {
     );
     const newW = clamp(cfg.width + dw, minW, maxW);
     const newH = newW * aspect;
-    onConfigChange(
+    applyManipulationPatch(
       { width: newW, height: newH },
       { historyDebounce: true }
     );
@@ -619,7 +825,7 @@ export default function PdfViewer(props: Props) {
     else return;
     e.preventDefault();
     e.stopPropagation();
-    onConfigChange(
+    applyManipulationPatch(
       { rotation: normalizeAngle(cfg.rotation + delta) },
       { historyDebounce: true }
     );
@@ -640,10 +846,18 @@ export default function PdfViewer(props: Props) {
       const dyCanvas = p.y - d.startCanvas.y;
       const dxPdf = dxCanvas / inS;
       const dyPdf = dyCanvas / inS;
-      // Keep the whole signature on-page: clamp the centre so the half-extent
-      // can't slide past the edge. (cfg.width/height are in PDF points.)
-      const halfW = cfg.width / 2;
-      const halfH = cfg.height / 2;
+      // Use the page's effective size when an override changed it; otherwise
+      // fall back to cfg. Keeps the whole signature on-page during drag.
+      const sigW =
+        effective && effective.kind !== "skip" && effective.kind !== "notFound"
+          ? effective.width
+          : cfg.width;
+      const sigH =
+        effective && effective.kind !== "skip" && effective.kind !== "notFound"
+          ? effective.height
+          : cfg.height;
+      const halfW = sigW / 2;
+      const halfH = sigH / 2;
       let newCx = clamp(
         d.startCx + dxPdf,
         halfW,
@@ -657,8 +871,6 @@ export default function PdfViewer(props: Props) {
       if (!e.shiftKey && cfg) {
         const SNAP = 6;
         const MARGIN = 36;
-        const halfW = cfg.width / 2;
-        const halfH = cfg.height / 2;
         const snapsX = [
           MARGIN + halfW,
           viewTransform.pageWidth / 2,
@@ -718,9 +930,17 @@ export default function PdfViewer(props: Props) {
         y: d.anchorPdf.y + offset.y
       };
     } else if (d.kind === "rotate") {
+      const cx =
+        effective && effective.kind !== "skip" && effective.kind !== "notFound"
+          ? effective.x
+          : cfg.x;
+      const cy =
+        effective && effective.kind !== "skip" && effective.kind !== "notFound"
+          ? effective.y
+          : cfg.y;
       const center = {
-        x: cfg.x * inS,
-        y: (viewTransform.pageHeight - cfg.y) * inS
+        x: cx * inS,
+        y: (viewTransform.pageHeight - cy) * inS
       };
       const cur = angleFromCenter(p, center);
       const delta = cur - d.startAngle;
@@ -743,7 +963,10 @@ export default function PdfViewer(props: Props) {
           ? prev
           : pending.snap
       );
-      onConfigChange(pending.patch, { historyDebounce: true });
+      // Route the patch through the unified writer so it lands on the
+      // page override when an anchor is active (or there's already an
+      // override here), or on cfg in plain fixed mode.
+      applyManipulationPatch(pending.patch, { historyDebounce: true });
     });
   }
 
@@ -763,19 +986,24 @@ export default function PdfViewer(props: Props) {
     setDrag({ kind: "none" });
   }
 
-  // Overlay style: signature in canvas-displayed coords.
+  // Overlay style: signature in canvas-displayed coords. Hidden when the
+  // effective state on this page is `skip` or `notFound` so the user
+  // doesn't see a signature where none will be drawn.
   const overlayStyle: React.CSSProperties | null = useMemo(() => {
     if (!cfg || !signature || !viewTransform || !showSignatureOnPage) return null;
-    const center = pdfToCanvas({ x: cfg.x, y: cfg.y }, viewTransform);
-    const widthPx = cfg.width * viewTransform.scale;
-    const heightPx = cfg.height * viewTransform.scale;
+    if (!effective || effective.kind === "skip" || effective.kind === "notFound") {
+      return null;
+    }
+    const center = pdfToCanvas({ x: effective.x, y: effective.y }, viewTransform);
+    const widthPx = effective.width * viewTransform.scale;
+    const heightPx = effective.height * viewTransform.scale;
     return {
       position: "absolute",
       left: `${center.x - widthPx / 2}px`,
       top: `${center.y - heightPx / 2}px`,
       width: `${widthPx}px`,
       height: `${heightPx}px`,
-      transform: `rotate(${cfg.rotation}deg)`,
+      transform: `rotate(${effective.rotation}deg)`,
       transformOrigin: "center center",
       pointerEvents: "auto",
       cursor: drag.kind === "move" ? "grabbing" : "grab",
@@ -786,7 +1014,8 @@ export default function PdfViewer(props: Props) {
     signature,
     viewTransform,
     showSignatureOnPage,
-    drag.kind
+    drag.kind,
+    effective
   ]);
 
   // ---- Toolbar actions ----
@@ -1130,6 +1359,44 @@ export default function PdfViewer(props: Props) {
                 aria-hidden="true"
               />
             )}
+            {/* Banner: anchor active but text not found on this page.
+                Replaces the old "signature lands at random coords" behaviour
+                with explicit feedback + the option to add a manual signature
+                here (creates a manual override on this page only). */}
+            {cfg && cfg.anchor && effective?.kind === "notFound" && (
+              <div className={styles.notFoundBanner} role="status">
+                <span>
+                  {t(locale, "viewer.notFoundIntro")}{" "}
+                  <span className={styles.notFoundBannerKw}>
+                    "{cfg.anchor.text}"
+                  </span>{" "}
+                  {t(locale, "viewer.notFoundOnPage")}
+                </span>
+                <button
+                  type="button"
+                  className={styles.notFoundBannerAction}
+                  onClick={() => {
+                    if (!viewTransform) return;
+                    // Seed a manual override at the centre of the page so
+                    // the user has something to drag.
+                    onPageOverrideChange(
+                      page,
+                      {
+                        kind: "manual",
+                        x: viewTransform.pageWidth / 2,
+                        y: viewTransform.pageHeight / 2,
+                        width: cfg.width,
+                        height: cfg.height,
+                        rotation: cfg.rotation
+                      },
+                      { flushHistory: true }
+                    );
+                  }}
+                >
+                  {t(locale, "viewer.notFoundAddManual")}
+                </button>
+              </div>
+            )}
             {overlayStyle && signature && (
               <div
                 ref={overlayRef}
@@ -1146,6 +1413,42 @@ export default function PdfViewer(props: Props) {
                   className={styles.signatureImg}
                   draggable={false}
                 />
+                {/* Status badge: shows what's driving the signature on
+                    this page and lets the user revert a manual override. */}
+                {effective?.kind === "anchored" && cfg?.anchor && (
+                  <div
+                    className={`${styles.statusBadge} ${styles.statusBadgeAnchored}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    <span>
+                      {t(locale, "viewer.statusAnchored", {
+                        kw: cfg.anchor.text
+                      })}
+                    </span>
+                  </div>
+                )}
+                {effective?.kind === "manual" && (
+                  <div
+                    className={`${styles.statusBadge} ${styles.statusBadgeManual}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    <span>{t(locale, "viewer.statusManual")}</span>
+                    {cfg?.anchor && (
+                      <button
+                        type="button"
+                        className={styles.statusBadgeAction}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPageOverrideChange(page, null, {
+                            flushHistory: true
+                          });
+                        }}
+                      >
+                        {t(locale, "viewer.statusReanchor")}
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className={styles.bbox} />
                 <div
                   className={styles.handleResize}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import styles from "./SignaturePanel.module.css";
 import RangeInput from "./RangeInput";
 import type {
@@ -22,6 +22,7 @@ interface Props {
     next: Partial<PdfDocEntry["config"]>,
     options: { historyDebounce?: boolean; flushHistory?: boolean }
   ) => void;
+  onClearAllPageOverrides: () => void;
   onOpenManager: () => void;
 }
 
@@ -32,9 +33,14 @@ export default function SignaturePanel({
   customKeywords,
   onCustomKeywordsChange,
   onConfigChange,
+  onClearAllPageOverrides,
   onOpenManager
 }: Props) {
   const cfg = pdf?.config ?? null;
+  const overrideCount = useMemo(() => {
+    if (!cfg) return 0;
+    return Object.keys(cfg.pageOverrides ?? {}).length;
+  }, [cfg?.pageOverrides]);
 
   const willSignText = useMemo(() => {
     if (!pdf || !cfg) return null;
@@ -187,6 +193,74 @@ export default function SignaturePanel({
         )}
       </Block>
 
+      {cfg && (cfg.anchor || overrideCount > 0) && (
+        <Block>
+          <h3 className={styles.blockTitle}>
+            {t(locale, "panel.anchorSection")}
+          </h3>
+          {cfg.anchor && (
+            <>
+              <div className={styles.anchorStatusRow}>
+                <span className={styles.anchorStatusText}>
+                  {t(locale, "panel.anchorTextLabel")}{" "}
+                  <strong className={styles.anchorStatusKw}>
+                    "{cfg.anchor.text}"
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() =>
+                    onConfigChange({ anchor: null }, { flushHistory: true })
+                  }
+                >
+                  {t(locale, "panel.anchorRemove")}
+                </button>
+              </div>
+              <div className={styles.anchorStatusRow}>
+                <span className={styles.anchorStatusText}>
+                  {locale === "es"
+                    ? "Posición respecto al texto"
+                    : "Position relative to text"}
+                </span>
+                <PlacementPicker
+                  value={cfg.anchor.placement}
+                  onChange={(placement) =>
+                    onConfigChange(
+                      {
+                        anchor: cfg.anchor
+                          ? { text: cfg.anchor.text, placement }
+                          : null
+                      },
+                      { flushHistory: true }
+                    )
+                  }
+                  locale={locale}
+                />
+              </div>
+            </>
+          )}
+          {overrideCount > 0 && (
+            <div className={styles.anchorStatusRow}>
+              <span className={styles.anchorStatusText}>
+                {overrideCount === 1
+                  ? t(locale, "panel.overridesCountOne")
+                  : t(locale, "panel.overridesCountMany", {
+                      n: overrideCount
+                    })}
+              </span>
+              <button
+                type="button"
+                className={styles.linkBtn}
+                onClick={onClearAllPageOverrides}
+              >
+                {t(locale, "panel.overridesReset")}
+              </button>
+            </div>
+          )}
+        </Block>
+      )}
+
       <Block>
         <h3 className={styles.blockTitle}>
           {t(locale, "panel.customKeywordsTitle")}
@@ -324,6 +398,7 @@ function CustomKeywordsBlock({
   const [draft, setDraft] = useState("");
   const [draftPlacement, setDraftPlacement] =
     useState<AnchorPlacement>("below");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   function add() {
     const value = draft.trim();
@@ -336,6 +411,9 @@ function CustomKeywordsBlock({
     }
     onChange([...keywords, { text: value, placement: draftPlacement }]);
     setDraft("");
+    // Drop focus from the input so arrow keys nudge the signature instead of
+    // being swallowed by the now-empty text field.
+    inputRef.current?.blur();
   }
 
   function remove(text: string) {
@@ -380,6 +458,7 @@ function CustomKeywordsBlock({
       )}
       <div className={styles.kwAddRow}>
         <input
+          ref={inputRef}
           type="text"
           className={styles.kwInput}
           value={draft}

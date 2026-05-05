@@ -102,6 +102,30 @@
   text-decoration: underline;
 }
 
+.anchorStatusRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-soft);
+  padding: 4px 0;
+}
+
+.anchorStatusRow + .anchorStatusRow {
+  border-top: 1px dashed var(--border);
+}
+
+.anchorStatusText {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.anchorStatusKw {
+  color: var(--text);
+  font-weight: 500;
+}
+
 .smallBtn {
   font: inherit;
   font-size: 12px;

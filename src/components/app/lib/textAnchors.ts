@@ -19,50 +19,100 @@ export interface TextAnchor {
   page: number;
 }
 
-const KEYWORDS_ES = [
-  "firma del operador",
-  "firma operador",
-  "firma del cliente",
-  "firma del titular",
-  "firma del responsable",
-  "firma del representante",
-  "firma del trabajador",
-  "firma del solicitante",
-  "firma del declarante",
-  "firma del interesado",
-  "firma del receptor",
-  "firma del emisor",
-  "firma del comprador",
-  "firma del vendedor",
-  "firma del arrendador",
-  "firma del arrendatario",
-  "firma autorizada",
-  "firma y sello",
-  "firmado por",
-  "firmar aquí",
-  "firmar aqui",
-  "firma:",
-  "fdo.",
-  "fdo:"
+// Families of system keywords treated as equivalent for anchor matching.
+// When the user clicks an inline highlight on (say) "Fdo." on page 1 and
+// page 2 has "Fdo:" instead, both should resolve the same anchor — they're
+// the same label, just with different punctuation. resolveAnchorPosition
+// looks up the family of the active anchor and accepts any member of it
+// as a match on each page.
+const FAMILIES_ES: string[][] = [
+  ["fdo.", "fdo:"],
+  // "firma del X" cluster + standalone "firma:": all signature-line labels
+  // that the same person would typically sign.
+  [
+    "firma:",
+    "firma del operador",
+    "firma operador",
+    "firma del cliente",
+    "firma del titular",
+    "firma del responsable",
+    "firma del representante",
+    "firma del trabajador",
+    "firma del solicitante",
+    "firma del declarante",
+    "firma del interesado",
+    "firma del receptor",
+    "firma del emisor",
+    "firma del comprador",
+    "firma del vendedor",
+    "firma del arrendador",
+    "firma del arrendatario",
+    "firma autorizada",
+    "firma y sello"
+  ],
+  ["firmar aquí", "firmar aqui"],
+  ["firmado por"]
 ];
 
-const KEYWORDS_EN = [
-  "operator signature",
-  "client signature",
-  "customer signature",
-  "signature of the",
-  "authorised signature",
-  "authorized signature",
-  "sign here",
-  "signed by",
-  "signature:"
+const FAMILIES_EN: string[][] = [
+  [
+    "operator signature",
+    "client signature",
+    "customer signature",
+    "signature of the",
+    "signature:"
+  ],
+  ["authorised signature", "authorized signature"],
+  ["sign here"],
+  ["signed by"]
 ];
+
+const KEYWORDS_ES = FAMILIES_ES.flat();
+const KEYWORDS_EN = FAMILIES_EN.flat();
 
 function foldAccents(s: string): string {
   return s
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
+}
+
+/**
+ * Variants of `keyword` that should resolve the same anchor. If the keyword
+ * is a member of one of the system families (e.g. "fdo." → ["fdo.", "fdo:"]),
+ * return the whole family; otherwise return just the keyword itself. This
+ * lets a click on "Fdo." on page 1 still resolve to "Fdo:" on page 2.
+ */
+export function getRelatedKeywords(keyword: string): string[] {
+  const fkw = foldAccents(keyword.normalize("NFC"));
+  if (!fkw) return [];
+  for (const family of [...FAMILIES_ES, ...FAMILIES_EN]) {
+    if (family.some((m) => foldAccents(m) === fkw)) return family.slice();
+  }
+  return [keyword];
+}
+
+/**
+ * Find a detected anchor that resolves the same label as `keyword`. The
+ * keyword's family (system siblings like "Fdo." / "Fdo:") is also
+ * accepted so a click on one variant on page 1 still resolves the
+ * sibling on page 2. Returns null when nothing matches; the caller's
+ * fallback is "skip silencioso" (don't draw a signature on this page).
+ */
+export function resolveAnchorPosition(
+  anchors: TextAnchor[],
+  keyword: string,
+  sigWidth: number,
+  sigHeight: number,
+  placement: AnchorPlacement,
+  pageBounds?: { width: number; height: number }
+): { x: number; y: number } | null {
+  const family = getRelatedKeywords(keyword);
+  if (family.length === 0) return null;
+  const familyFolds = new Set(family.map((k) => foldAccents(k)));
+  const match = anchors.find((a) => familyFolds.has(foldAccents(a.text)));
+  if (!match) return null;
+  return placeAtAnchor(match, sigWidth, sigHeight, placement, 6, pageBounds);
 }
 
 export function getKeywordsFor(locale: Locale): string[] {
@@ -210,10 +260,13 @@ async function findAnchorsInDoc(
       // bottom-left, Y up), so transform[5] is already the baseline Y.
       const pdfYBottom = baseY;
       const matchedText = lineText.slice(idx, idx + fkw.length).trim();
-      // Dedup by geographic position, not by keyword text: a system keyword
-      // and a custom keyword that fold to the same string would otherwise
-      // emit two anchors on the same bbox.
-      const key = `${pageNumber}:${Math.round(matchMinX)}:${Math.round(pdfYBottom)}`;
+      // Dedup by (position, matched-text) — NOT by position alone — so a
+      // short system keyword ("fdo.") doesn't shadow a longer custom one
+      // ("Fdo.: La parte contratante") that starts at the same X. Same
+      // matched-text at the same position (e.g. "fdo." matched once via
+      // a system keyword and once via a fold-equivalent custom keyword)
+      // is still dedup'd to avoid stacking identical highlights.
+      const key = `${pageNumber}:${Math.round(matchMinX)}:${Math.round(pdfYBottom)}:${foldAccents(matchedText)}`;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({
