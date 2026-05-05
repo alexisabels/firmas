@@ -450,6 +450,6 @@
 
 .placementBtnActive,
 .placementBtnActive:hover {
-  background: rgba(59, 130, 246, 1);
-  color: white;
+  background: var(--accent);
+  color: var(--bg);
 }
