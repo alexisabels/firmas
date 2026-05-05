@@ -45,6 +45,7 @@ import {
   getActiveSignatureId,
   getCustomKeywords,
   getSignatures,
+  isStorageAvailable,
   saveCustomKeywords,
   saveSignatures,
   setActiveSignatureId
@@ -97,6 +98,7 @@ type Action =
       markConfigured: boolean;
     }
   | { type: "applyConfigToAll"; sourceId: string }
+  | { type: "setPdfs"; pdfs: PdfDocEntry[] }
   | { type: "setSignatures"; signatures: Signature[] }
   | { type: "addSignature"; signature: Signature }
   | { type: "deleteSignature"; id: string }
@@ -124,11 +126,24 @@ function reducer(state: AppState, action: Action): AppState {
       };
     }
     case "removePdf": {
+      const prevIdx = state.pdfs.findIndex((p) => p.id === action.id);
       const pdfs = state.pdfs.filter((p) => p.id !== action.id);
-      const activePdfId =
-        state.activePdfId === action.id
-          ? pdfs.find((p) => !p.encrypted)?.id ?? pdfs[0]?.id ?? null
-          : state.activePdfId;
+      let activePdfId: string | null = state.activePdfId;
+      if (state.activePdfId === action.id) {
+        if (pdfs.length === 0) {
+          activePdfId = null;
+        } else {
+          // Land on the PDF that was just below the deleted one (or above
+          // if we deleted the last). Skip encrypted neighbours since the
+          // user can't sign them — fall back to the nearest non-encrypted,
+          // and only to the absolute first if every neighbour is encrypted.
+          const targetIdx = Math.min(prevIdx, pdfs.length - 1);
+          const forward = pdfs.slice(targetIdx).find((p) => !p.encrypted);
+          const backward = pdfs.slice(0, targetIdx).reverse().find((p) => !p.encrypted);
+          activePdfId =
+            forward?.id ?? backward?.id ?? pdfs[targetIdx]?.id ?? pdfs[0].id;
+        }
+      }
       return { ...state, pdfs, activePdfId };
     }
     case "clearPdfs":
@@ -179,6 +194,8 @@ function reducer(state: AppState, action: Action): AppState {
         )
       };
     }
+    case "setPdfs":
+      return { ...state, pdfs: action.pdfs };
     case "setSignatures":
       return { ...state, signatures: action.signatures };
     case "addSignature": {
@@ -193,7 +210,19 @@ function reducer(state: AppState, action: Action): AppState {
       const signatures = state.signatures.filter((s) => s.id !== action.id);
       const activeSignatureId =
         state.activeSignatureId === action.id ? null : state.activeSignatureId;
-      return { ...state, signatures, activeSignatureId };
+      // Clear ghost references on PDFs that pointed at the deleted
+      // signature: leaving a stale id makes signableCount lie and at sign
+      // time the code silently fell back to activeSignature, which the
+      // user didn't expect.
+      const pdfs = state.pdfs.map((p) =>
+        p.config.signatureId === action.id
+          ? {
+              ...p,
+              config: { ...p.config, signatureId: null, configured: false }
+            }
+          : p
+      );
+      return { ...state, signatures, activeSignatureId, pdfs };
     }
     case "renameSignature":
       return {
@@ -279,6 +308,10 @@ export default function SignerApp({ locale }: Props) {
   } | null>(null);
   const dragCounter = useRef(0);
   const handleAddFilesRef = useRef<(files: File[]) => void>(() => {});
+  // Persist effects fire on first commit with the initial empty state and
+  // overwrite stored data before hydration finishes — gate them until the
+  // hydration effect has run.
+  const hydratedRef = useRef(false);
 
   const activePdf = state.pdfs.find((p) => p.id === state.activePdfId) ?? null;
   const activeSignature =
@@ -292,7 +325,10 @@ export default function SignerApp({ locale }: Props) {
       action?: ToastMessage["action"]
     ) => {
       const id = nanoid(8);
-      setToasts((cur) => [...cur, { id, kind, text, action }]);
+      setToasts((cur) => {
+        const trimmed = cur.length >= 5 ? cur.slice(1) : cur;
+        return [...trimmed, { id, kind, text, action }];
+      });
     },
     []
   );
@@ -307,17 +343,40 @@ export default function SignerApp({ locale }: Props) {
     const active = getActiveSignatureId();
     const kws = getCustomKeywords();
     if (sigs.length) dispatch({ type: "setSignatures", signatures: sigs });
-    if (active) dispatch({ type: "setActiveSignature", id: active });
+    // Drop the persisted active id if the signature is no longer there —
+    // another tab may have deleted it. Otherwise we'd carry a phantom
+    // active id and the propagation effect would wedge.
+    if (active && sigs.some((s) => s.id === active)) {
+      dispatch({ type: "setActiveSignature", id: active });
+    }
     if (kws.length) setCustomKeywords(kws);
+    hydratedRef.current = true;
+    if (!isStorageAvailable()) {
+      pushToast(
+        "error",
+        locale === "es"
+          ? "Tu navegador no permite guardar firmas. Lo que crees no se conservará al recargar."
+          : "Your browser blocks storage. Anything you create won't be kept after reload."
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ----- Persist custom keywords -----
   useEffect(() => {
-    saveCustomKeywords(customKeywords);
-  }, [customKeywords]);
+    if (!hydratedRef.current) return;
+    try {
+      saveCustomKeywords(customKeywords);
+    } catch (err) {
+      if (err instanceof QuotaError) {
+        pushToast("error", t(locale, "toast.quotaExceeded"));
+      }
+    }
+  }, [customKeywords, locale, pushToast]);
 
   // ----- Persist signatures + active id -----
   useEffect(() => {
+    if (!hydratedRef.current) return;
     try {
       saveSignatures(state.signatures);
     } catch (err) {
@@ -328,8 +387,15 @@ export default function SignerApp({ locale }: Props) {
   }, [state.signatures, locale, pushToast]);
 
   useEffect(() => {
-    setActiveSignatureId(state.activeSignatureId);
-  }, [state.activeSignatureId]);
+    if (!hydratedRef.current) return;
+    try {
+      setActiveSignatureId(state.activeSignatureId);
+    } catch (err) {
+      if (err instanceof QuotaError) {
+        pushToast("error", t(locale, "toast.quotaExceeded"));
+      }
+    }
+  }, [state.activeSignatureId, locale, pushToast]);
 
   // When the active signature changes, propagate to the active pdf and
   // recompute the height from the new aspect ratio so the image is not
@@ -637,13 +703,18 @@ export default function SignerApp({ locale }: Props) {
   // ----- Apply to all -----
   const handleApplyAll = useCallback(() => {
     if (!activePdf || state.pdfs.length <= 1) return;
+    const snapshot = state.pdfs;
     dispatch({ type: "applyConfigToAll", sourceId: activePdf.id });
     const otherCount = state.pdfs.filter(
       (p) => p.id !== activePdf.id && !p.encrypted
     ).length;
     pushToast(
       "success",
-      t(locale, "toast.appliedAll", { n: otherCount })
+      t(locale, "toast.appliedAll", { n: otherCount }),
+      {
+        label: locale === "es" ? "Deshacer" : "Undo",
+        onClick: () => dispatch({ type: "setPdfs", pdfs: snapshot })
+      }
     );
   }, [activePdf, state.pdfs, pushToast, locale]);
 
@@ -667,8 +738,14 @@ export default function SignerApp({ locale }: Props) {
       if (!trigger) return;
       if (!activePdf || activePdf.encrypted) return;
       const cfg = activePdf.config;
-      const pages = Math.min(activePdf.pageCount, 20);
+      // Only search within pages the rule allows. If the rule yields no
+      // pages the panel already shows willSignNone — pinging the user with
+      // a "not found" toast on top would be redundant.
+      const allowed = new Set(pagesForRule(cfg.pageRule, activePdf.pageCount));
+      if (allowed.size === 0) return;
+      const pages = Math.min(activePdf.pageCount, 100);
       for (let p = 1; p <= pages; p++) {
+        if (!allowed.has(p)) continue;
         let found: Awaited<ReturnType<typeof findAnchorsOnPage>>;
         try {
           found = await findAnchorsOnPage(
@@ -746,86 +823,91 @@ export default function SignerApp({ locale }: Props) {
     const ok: { name: string; bytes: Uint8Array }[] = [];
     const errs: { name: string; reason: string }[] = [];
     let cancelled = false;
-    for (let i = 0; i < candidates.length; i++) {
-      if (cancelSignRef.current) {
-        cancelled = true;
-        break;
-      }
-      const entry = candidates[i];
-      setSignProgress({
-        current: i + 1,
-        total: candidates.length,
-        label: cancelSignRef.current
-          ? t(locale, "sign.cancelling")
-          : t(locale, "sign.progress", {
-              current: i + 1,
-              total: candidates.length
-            })
-      });
-      try {
-        const sigForThisPdf =
-          state.signatures.find((s) => s.id === entry.config.signatureId) ??
-          activeSignature;
-        const result = await signPdf(entry, sigForThisPdf);
-        if (result.ok) {
-          ok.push({ name: entry.fileName, bytes: result.bytes });
-        } else if (result.reason === "encrypted") {
-          errs.push({ name: entry.fileName, reason: "encrypted" });
-        } else {
-          errs.push({ name: entry.fileName, reason: result.reason });
+    // Wrap everything past the flag flip so that JSZip / pdf-lib failures
+    // don't strand the modal and lock the sign button forever.
+    try {
+      for (let i = 0; i < candidates.length; i++) {
+        if (cancelSignRef.current) {
+          cancelled = true;
+          break;
         }
-      } catch {
-        errs.push({ name: entry.fileName, reason: "unknown" });
+        const entry = candidates[i];
+        setSignProgress({
+          current: i + 1,
+          total: candidates.length,
+          label: cancelSignRef.current
+            ? t(locale, "sign.cancelling")
+            : t(locale, "sign.progress", {
+                current: i + 1,
+                total: candidates.length
+              })
+        });
+        try {
+          const sigForThisPdf =
+            state.signatures.find((s) => s.id === entry.config.signatureId) ??
+            activeSignature;
+          const result = await signPdf(entry, sigForThisPdf);
+          if (result.ok) {
+            ok.push({ name: entry.fileName, bytes: result.bytes });
+          } else if (result.reason === "encrypted") {
+            errs.push({ name: entry.fileName, reason: "encrypted" });
+          } else {
+            errs.push({ name: entry.fileName, reason: result.reason });
+          }
+        } catch {
+          errs.push({ name: entry.fileName, reason: "unknown" });
+        }
       }
-    }
-    if (ok.length === 1 && errs.length === 0 && !cancelled) {
-      downloadBlob(ok[0].bytes, suggestSignedFileName(ok[0].name));
-    } else if (ok.length > 0) {
-      setSignProgress({
-        current: candidates.length,
-        total: candidates.length,
-        label: t(locale, "sign.zipping")
-      });
-      const JSZip = await loadJSZip();
-      const zip = new JSZip();
-      for (const file of ok) {
-        zip.file(suggestSignedFileName(file.name), file.bytes);
+      if (ok.length === 1 && errs.length === 0 && !cancelled) {
+        downloadBlob(ok[0].bytes, suggestSignedFileName(ok[0].name));
+      } else if (ok.length > 0) {
+        setSignProgress({
+          current: candidates.length,
+          total: candidates.length,
+          label: t(locale, "sign.zipping")
+        });
+        const JSZip = await loadJSZip();
+        const zip = new JSZip();
+        for (const file of ok) {
+          zip.file(suggestSignedFileName(file.name), file.bytes);
+        }
+        const blob = await zip.generateAsync({ type: "blob" });
+        downloadBlob(blob, `firmados-${todayStamp()}.zip`);
       }
-      const blob = await zip.generateAsync({ type: "blob" });
-      downloadBlob(blob, `firmados-${todayStamp()}.zip`);
-    }
-    setSignProgress(null);
-    signingRef.current = false;
-    cancelSignRef.current = false;
-    setCancelRequested(false);
-    if (cancelled) {
-      pushToast(
-        ok.length > 0 ? "info" : "info",
-        ok.length > 0
-          ? t(locale, "sign.cancelled", { ok: ok.length })
-          : t(locale, "sign.cancelledNothing")
-      );
-      return;
-    }
-    if (ok.length > 0 && errs.length === 0) {
-      pushToast(
-        "success",
-        ok.length === 1
-          ? t(locale, "sign.successOne")
-          : t(locale, "sign.success", { n: ok.length })
-      );
-    } else if (ok.length > 0 && errs.length > 0) {
-      pushToast(
-        "info",
-        t(locale, "sign.partial", { ok: ok.length, bad: errs.length })
-      );
-    }
-    for (const e of errs) {
-      if (e.reason === "encrypted") {
-        pushToast("error", t(locale, "sign.errorEncrypted", { file: e.name }));
-      } else {
-        pushToast("error", t(locale, "sign.error", { file: e.name }));
+      if (cancelled) {
+        pushToast(
+          ok.length > 0 ? "info" : "info",
+          ok.length > 0
+            ? t(locale, "sign.cancelled", { ok: ok.length })
+            : t(locale, "sign.cancelledNothing")
+        );
+        return;
       }
+      if (ok.length > 0 && errs.length === 0) {
+        pushToast(
+          "success",
+          ok.length === 1
+            ? t(locale, "sign.successOne")
+            : t(locale, "sign.success", { n: ok.length })
+        );
+      } else if (ok.length > 0 && errs.length > 0) {
+        pushToast(
+          "info",
+          t(locale, "sign.partial", { ok: ok.length, bad: errs.length })
+        );
+      }
+      for (const e of errs) {
+        if (e.reason === "encrypted") {
+          pushToast("error", t(locale, "sign.errorEncrypted", { file: e.name }));
+        } else {
+          pushToast("error", t(locale, "sign.error", { file: e.name }));
+        }
+      }
+    } finally {
+      signingRef.current = false;
+      setSignProgress(null);
+      cancelSignRef.current = false;
+      setCancelRequested(false);
     }
   }, [activeSignature, state.pdfs, state.signatures, pushToast, locale]);
 
@@ -840,22 +922,27 @@ export default function SignerApp({ locale }: Props) {
     }
 
     function onKey(e: KeyboardEvent) {
+      if (e.isComposing) return;
       if (isTypingTarget(e.target)) return;
       if (signProgress) return;
+      // Don't compete with modal/dialog handlers — they own Escape, Enter,
+      // and Tab focus.
+      if (helpOpen || managerOpen || confirmApplyAll) return;
 
       const meta = e.metaKey || e.ctrlKey;
 
       // Ctrl/Cmd + Z (undo) / Shift+Z (redo)
       if (meta && e.key.toLowerCase() === "z") {
-        e.preventDefault();
         if (!activePdf) return;
         if (e.shiftKey) {
           if (canRedo(activePdf.id)) {
+            e.preventDefault();
             const next = redo(activePdf.id, activePdf.config);
             if (next) dispatch({ type: "replaceConfig", pdfId: activePdf.id, config: next });
           }
         } else {
           if (canUndo(activePdf.id)) {
+            e.preventDefault();
             const prev = undo(activePdf.id, activePdf.config);
             if (prev) dispatch({ type: "replaceConfig", pdfId: activePdf.id, config: prev });
           }
@@ -863,9 +950,9 @@ export default function SignerApp({ locale }: Props) {
         return;
       }
       if (meta && e.key.toLowerCase() === "y") {
-        e.preventDefault();
         if (!activePdf) return;
         if (canRedo(activePdf.id)) {
+          e.preventDefault();
           const next = redo(activePdf.id, activePdf.config);
           if (next) dispatch({ type: "replaceConfig", pdfId: activePdf.id, config: next });
         }
@@ -874,8 +961,8 @@ export default function SignerApp({ locale }: Props) {
 
       // Ctrl/Cmd + A : apply to all (with confirm)
       if (meta && e.key.toLowerCase() === "a") {
-        e.preventDefault();
         if (state.pdfs.length > 1 && activePdf?.config.configured) {
+          e.preventDefault();
           setConfirmApplyAll(true);
         }
         return;
@@ -908,14 +995,23 @@ export default function SignerApp({ locale }: Props) {
         return;
       }
 
-      if (e.key === "PageUp") {
+      if (e.key === "PageUp" || e.key === "PageDown") {
+        if (e.repeat) return;
         e.preventDefault();
-        if (activePdf && page > 1) setPage(page - 1);
-        return;
-      }
-      if (e.key === "PageDown") {
-        e.preventDefault();
-        if (activePdf && page < activePdf.pageCount) setPage(page + 1);
+        if (!activePdf) return;
+        const dir = e.key === "PageUp" ? -1 : 1;
+        const ruled = pagesForRule(activePdf.config.pageRule, activePdf.pageCount);
+        if (ruled.length > 0) {
+          const target = dir === 1
+            ? ruled.find((p) => p > page)
+            : [...ruled].reverse().find((p) => p < page);
+          if (target) {
+            setPage(target);
+            return;
+          }
+        }
+        if (dir === -1 && page > 1) setPage(page - 1);
+        else if (dir === 1 && page < activePdf.pageCount) setPage(page + 1);
         return;
       }
 
@@ -929,6 +1025,7 @@ export default function SignerApp({ locale }: Props) {
 
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         if (!onCurrentPage) {
+          if (e.repeat) return;
           e.preventDefault();
           if (e.key === "ArrowLeft" && page > 1) setPage(page - 1);
           if (e.key === "ArrowRight" && page < activePdf.pageCount) setPage(page + 1);
@@ -962,6 +1059,8 @@ export default function SignerApp({ locale }: Props) {
       }
 
       if (e.key.toLowerCase() === "r") {
+        // Don't steal Ctrl/Cmd+R — the user hits it to reload the page.
+        if (meta) return;
         e.preventDefault();
         const delta = e.shiftKey ? -90 : 90;
         onConfigChange(
@@ -972,8 +1071,8 @@ export default function SignerApp({ locale }: Props) {
       }
 
       if (e.key === "Backspace" || e.key === "Delete") {
-        e.preventDefault();
         if (cfg.signatureId) {
+          e.preventDefault();
           onConfigChange({ signatureId: null }, { flushHistory: true });
         }
         return;
@@ -984,7 +1083,10 @@ export default function SignerApp({ locale }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [
     activePdf,
+    confirmApplyAll,
     handleSignDownload,
+    helpOpen,
+    managerOpen,
     onConfigChange,
     page,
     signProgress,
@@ -1186,8 +1288,23 @@ export default function SignerApp({ locale }: Props) {
           pushToast("success", t(locale, "toast.signatureSaved"));
         }}
         onDelete={(id) => {
+          const orphaned = state.pdfs.filter(
+            (p) => p.config.signatureId === id
+          ).length;
           dispatch({ type: "deleteSignature", id });
           pushToast("info", t(locale, "toast.signatureDeleted"));
+          if (orphaned > 0) {
+            pushToast(
+              "info",
+              locale === "es"
+                ? orphaned === 1
+                  ? "1 PDF perdió su firma asignada"
+                  : `${orphaned} PDFs perdieron su firma asignada`
+                : orphaned === 1
+                  ? "1 PDF lost its assigned signature"
+                  : `${orphaned} PDFs lost their assigned signature`
+            );
+          }
         }}
         onActivate={(id) => dispatch({ type: "setActiveSignature", id })}
         onRename={(id, name) => dispatch({ type: "renameSignature", id, name })}

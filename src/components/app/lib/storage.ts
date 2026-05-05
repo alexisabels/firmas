@@ -15,9 +15,21 @@ function isQuotaError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
   return (
     err.name === "QuotaExceededError" ||
-    err.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
-    err.message.includes("quota")
+    err.name === "NS_ERROR_DOM_QUOTA_REACHED"
   );
+}
+
+export function isStorageAvailable(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    const ls = window.localStorage;
+    const probe = "__fdo_probe__";
+    ls.setItem(probe, "1");
+    ls.removeItem(probe);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function safeWindow(): Storage | null {
@@ -76,8 +88,8 @@ export function setActiveSignatureId(id: string | null): void {
   try {
     if (id === null) ls.removeItem(KEY_ACTIVE);
     else ls.setItem(KEY_ACTIVE, id);
-  } catch {
-    /* ignore */
+  } catch (err) {
+    if (isQuotaError(err)) throw new QuotaError();
   }
 }
 
@@ -122,8 +134,8 @@ export function saveCustomKeywords(list: CustomKeyword[]): void {
   if (!ls) return;
   try {
     ls.setItem(KEY_CUSTOM_KEYWORDS, JSON.stringify(list));
-  } catch {
-    /* ignore */
+  } catch (err) {
+    if (isQuotaError(err)) throw new QuotaError();
   }
 }
 

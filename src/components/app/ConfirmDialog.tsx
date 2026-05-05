@@ -37,6 +37,7 @@ export default function ConfirmDialog({
     const target = destructive ? cancelRef : confirmRef;
     const t = setTimeout(() => target.current?.focus(), 0);
     function onKey(e: KeyboardEvent) {
+      if (e.isComposing) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onCancel();

@@ -34,10 +34,13 @@ function Toast({
   onDismiss: () => void;
 }) {
   useEffect(() => {
+    // Errors stick until the user dismisses them — auto-dismissing them
+    // means a flash of red text the user couldn't read in time.
+    if (toast.kind === "error") return;
     const ttl = toast.action ? 6000 : 4000;
     const id = setTimeout(onDismiss, ttl);
     return () => clearTimeout(id);
-  }, [onDismiss, toast.action]);
+  }, [onDismiss, toast.action, toast.kind]);
   const cls = [
     styles.toast,
     toast.kind === "success" && styles.success,
