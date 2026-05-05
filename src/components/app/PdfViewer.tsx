@@ -31,6 +31,7 @@ import {
   type Point,
   type ViewTransform,
   clamp,
+  normalizeAngle,
   pdfToCanvas,
   rotatePoint
 } from "./lib/geometry";
@@ -231,7 +232,9 @@ export default function PdfViewer(props: Props) {
     });
     return () =>
       el.removeEventListener("wheel", onWheelCapture, { capture: true });
-  }, []);
+    // pdf?.id in deps so the effect re-runs once the empty-state early-return
+    // is cleared and the container ref becomes non-null.
+  }, [pdf?.id]);
 
   // Track container size so we can compute the fit scale.
   useLayoutEffect(() => {
@@ -245,21 +248,32 @@ export default function PdfViewer(props: Props) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+    // pdf?.id so observer attaches on the first PDF after empty-state mount.
+  }, [pdf?.id]);
 
-  // Compute fit-to-page scale for the current PDF + container.
+  // Compute fit-to-page scale for the current PDF + container. Prefer the
+  // currently-rendered page's dimensions over firstPage* so PDFs with mixed
+  // orientations (portrait + landscape) refit when navigating between them.
   const fitScale = useMemo(() => {
     if (!pdf) return 1;
     const cw = containerSize.w || 800;
     const ch = containerSize.h || 800;
-    const w = pdf.firstPageWidth;
-    const h = pdf.firstPageHeight;
+    const w = pageGeom?.pageWidth ?? pdf.firstPageWidth;
+    const h = pageGeom?.pageHeight ?? pdf.firstPageHeight;
     return clamp(
       Math.min((cw - FIT_PAD) / w, (ch - FIT_PAD) / h),
       MIN_SCALE,
       MAX_SCALE
     );
-  }, [pdf?.id, pdf?.firstPageWidth, pdf?.firstPageHeight, containerSize.w, containerSize.h]);
+  }, [
+    pdf?.id,
+    pdf?.firstPageWidth,
+    pdf?.firstPageHeight,
+    pageGeom?.pageWidth,
+    pageGeom?.pageHeight,
+    containerSize.w,
+    containerSize.h
+  ]);
 
   // When PDF or page changes, reset the lib to fit-and-center. Use a ref
   // for fitScale so this effect doesn't fire on every container resize
@@ -281,6 +295,13 @@ export default function PdfViewer(props: Props) {
   // transform is applied in the same browser frame as the canvas resize
   // — no visible flash, no race.
   const needsRefitRef = useRef(false);
+  // Mirror containerSize in a ref so the (heavy) render effect can read it
+  // without depending on it — re-rendering the PDF on every window resize
+  // would be wasteful and would race with the user's manual zoom.
+  const containerSizeRef = useRef(containerSize);
+  useEffect(() => {
+    containerSizeRef.current = containerSize;
+  }, [containerSize]);
   useEffect(() => {
     if (!pdf) return;
     needsRefitRef.current = true;
@@ -317,9 +338,23 @@ export default function PdfViewer(props: Props) {
         // updates in the same paint as the canvas resize. Otherwise the
         // browser may paint the new canvas with the old (off-centre)
         // transform for one frame.
-        if (needsRefitRef.current) {
+        //
+        // Compute fit inline from the just-rendered page + current container
+        // size. fitScaleRef is updated by an effect-after-render, so on the
+        // very first mount it's still seeded from a containerSize of {0,0}
+        // (fallback 800) — using it here would yank the user to a wrong scale.
+        const cs = containerSizeRef.current;
+        if (needsRefitRef.current && cs.w > 0 && cs.h > 0) {
           needsRefitRef.current = false;
-          transformRef.current?.centerView(fitScaleRef.current, 0);
+          const inlineFit = clamp(
+            Math.min(
+              (cs.w - FIT_PAD) / v.width,
+              (cs.h - FIT_PAD) / v.height
+            ),
+            MIN_SCALE,
+            MAX_SCALE
+          );
+          transformRef.current?.centerView(inlineFit, 0);
         }
         setPageGeom({
           pageWidth: v.width,
@@ -546,6 +581,50 @@ export default function PdfViewer(props: Props) {
     setDrag(next);
   }
 
+  // Keyboard fallback for the resize handle: arrow keys nudge width (and the
+  // height follows aspect ratio); Shift uses 10× steps. Re-clamps to stay
+  // inside the page like the pointer path.
+  function onResizeHandleKeyDown(e: React.KeyboardEvent) {
+    if (!cfg || !signature || !viewTransform) return;
+    const step = e.shiftKey ? 10 : 1;
+    let dw = 0;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") dw = step;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") dw = -step;
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+    const minW = 20;
+    const aspect = signature.aspectRatio;
+    const maxW = Math.max(
+      minW,
+      Math.min(viewTransform.pageWidth, viewTransform.pageHeight / aspect)
+    );
+    const newW = clamp(cfg.width + dw, minW, maxW);
+    const newH = newW * aspect;
+    onConfigChange(
+      { width: newW, height: newH },
+      { historyDebounce: true }
+    );
+  }
+
+  // Keyboard fallback for the rotate handle: ←/→ rotate by 5° (15° with
+  // Shift); R / Shift+R also rotate. Normalised to keep angles bounded.
+  function onRotateHandleKeyDown(e: React.KeyboardEvent) {
+    if (!cfg) return;
+    const step = e.shiftKey ? 15 : 5;
+    let delta = 0;
+    if (e.key === "ArrowRight") delta = step;
+    else if (e.key === "ArrowLeft") delta = -step;
+    else if (e.key === "r" || e.key === "R") delta = e.shiftKey ? -step : step;
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+    onConfigChange(
+      { rotation: normalizeAngle(cfg.rotation + delta) },
+      { historyDebounce: true }
+    );
+  }
+
   function onSignaturePointerMove(e: React.PointerEvent) {
     const d = dragRef.current;
     if (d.kind === "none") return;
@@ -561,8 +640,20 @@ export default function PdfViewer(props: Props) {
       const dyCanvas = p.y - d.startCanvas.y;
       const dxPdf = dxCanvas / inS;
       const dyPdf = dyCanvas / inS;
-      let newCx = clamp(d.startCx + dxPdf, 0, viewTransform.pageWidth);
-      let newCy = clamp(d.startCy - dyPdf, 0, viewTransform.pageHeight);
+      // Keep the whole signature on-page: clamp the centre so the half-extent
+      // can't slide past the edge. (cfg.width/height are in PDF points.)
+      const halfW = cfg.width / 2;
+      const halfH = cfg.height / 2;
+      let newCx = clamp(
+        d.startCx + dxPdf,
+        halfW,
+        Math.max(halfW, viewTransform.pageWidth - halfW)
+      );
+      let newCy = clamp(
+        d.startCy - dyPdf,
+        halfH,
+        Math.max(halfH, viewTransform.pageHeight - halfH)
+      );
       if (!e.shiftKey && cfg) {
         const SNAP = 6;
         const MARGIN = 36;
@@ -635,7 +726,8 @@ export default function PdfViewer(props: Props) {
       const delta = cur - d.startAngle;
       let next = d.startRotation + delta;
       if (e.shiftKey) next = Math.round(next / 15) * 15;
-      patch = { rotation: next };
+      // Keep rotation bounded so multiple turns don't accumulate to ±∞.
+      patch = { rotation: normalizeAngle(next) };
     }
     if (!patch) return;
     pendingConfigRef.current = {
@@ -698,20 +790,35 @@ export default function PdfViewer(props: Props) {
   ]);
 
   // ---- Toolbar actions ----
+  // Honour prefers-reduced-motion: skip the 200ms zoom animation entirely
+  // when the user has it on. Same pattern as PdfList.tsx.
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animMs = prefersReducedMotion ? 0 : 200;
   function zoomIn() {
-    transformRef.current?.zoomIn(0.25, 200);
+    transformRef.current?.zoomIn(0.25, animMs);
   }
   function zoomOut() {
-    transformRef.current?.zoomOut(0.25, 200);
+    transformRef.current?.zoomOut(0.25, animMs);
   }
   // centerView keeps the page centred in the viewer while changing scale,
   // instead of yanking position back to (0,0) — which would slide the page
   // off-screen if the user had previously panned.
   function fitPage() {
-    transformRef.current?.centerView(fitScale, 200);
+    transformRef.current?.centerView(fitScale, animMs);
   }
   function setExactScale(scale: number) {
-    transformRef.current?.centerView(scale, 200);
+    transformRef.current?.centerView(scale, animMs);
+  }
+  function fitWidth() {
+    if (!viewTransform || containerSize.w <= 0) return;
+    const target = clamp(
+      (containerSize.w - FIT_PAD) / viewTransform.pageWidth,
+      MIN_SCALE,
+      MAX_SCALE
+    );
+    transformRef.current?.centerView(target, animMs);
   }
 
   // Keyboard shortcuts: Ctrl/Cmd + = / + / − / 0 / 1 / 2
@@ -740,6 +847,9 @@ export default function PdfViewer(props: Props) {
       } else if (e.key === "1") {
         e.preventDefault();
         setExactScale(1);
+      } else if (e.key === "2") {
+        e.preventDefault();
+        fitWidth();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -922,7 +1032,7 @@ export default function PdfViewer(props: Props) {
         // it's smaller than the viewer (after zoom-out).
         limitToBounds
         centerZoomedOut
-        smooth
+        smooth={!prefersReducedMotion}
         onTransform={onTransformed}
       >
         <TransformComponent
@@ -1044,7 +1154,12 @@ export default function PdfViewer(props: Props) {
                   onPointerMove={onSignaturePointerMove}
                   onPointerUp={onSignaturePointerUp}
                   onPointerCancel={onSignaturePointerUp}
-                  aria-label="Redimensionar"
+                  onKeyDown={onResizeHandleKeyDown}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={
+                    locale === "es" ? "Redimensionar" : "Resize"
+                  }
                 />
                 <div
                   className={styles.handleRotateLine}
@@ -1057,7 +1172,10 @@ export default function PdfViewer(props: Props) {
                   onPointerMove={onSignaturePointerMove}
                   onPointerUp={onSignaturePointerUp}
                   onPointerCancel={onSignaturePointerUp}
-                  aria-label="Rotar"
+                  onKeyDown={onRotateHandleKeyDown}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={locale === "es" ? "Rotar" : "Rotate"}
                 />
               </div>
             )}

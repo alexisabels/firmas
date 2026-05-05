@@ -42,6 +42,9 @@ export function getPdfDocument(
   ensureWorker();
   let p = docCache.get(id);
   if (!p) {
+    // Re-opening a previously disposed id: clear the destroyed sentinel so
+    // new prefetch jobs aren't aborted before they start.
+    destroyedDocIds.delete(id);
     // pdf.js mutates the buffer; pass a copy so the original ArrayBuffer
     // stays usable for pdf-lib later.
     const copy = data.slice(0);
@@ -70,7 +73,12 @@ export function getPdfDocument(
   return p;
 }
 
+// Sentinels so async work that's already in flight when a doc is destroyed
+// can bail out (instead of trying to render against a destroyed page proxy).
+const destroyedDocIds = new Set<string>();
+
 export function disposePdfDocument(id: string): void {
+  destroyedDocIds.add(id);
   const p = docCache.get(id);
   if (p) {
     p.then((doc) => doc.destroy()).catch(() => {});
@@ -92,6 +100,12 @@ export function disposePdfDocument(id: string): void {
       pageCache.delete(key);
     }
   }
+  // Clear in-flight prefetch tickets for this doc so the idle callback can
+  // re-detect the destroyed sentinel without thinking another job's running.
+  for (const key of Array.from(prefetchInFlight)) {
+    if (key.startsWith(id + ":")) prefetchInFlight.delete(key);
+  }
+  loadedPagesByDoc.delete(id);
 }
 
 export function disposeAllPdfDocuments(): void {
@@ -278,6 +292,50 @@ function blitToVisible(canvas: HTMLCanvasElement, entry: CachedPage) {
   ctx.drawImage(entry.bitmap, 0, 0);
 }
 
+// Per-doc set of page numbers we've ever loaded (rendered or prefetched).
+// Used to call PDFPageProxy.cleanup() on pages that fall outside the current
+// ±2 window — clears the page's font/operator-list state without dropping
+// the bitmap from our LRU cache, so revisits at the same scale stay fast
+// while long-haul navigation doesn't bloat memory.
+const loadedPagesByDoc = new Map<string, Set<number>>();
+
+const PAGE_KEEP_RADIUS = 2;
+
+function trackLoadedPage(pdfId: string | undefined, pageNumber: number) {
+  if (!pdfId) return;
+  let set = loadedPagesByDoc.get(pdfId);
+  if (!set) {
+    set = new Set();
+    loadedPagesByDoc.set(pdfId, set);
+  }
+  set.add(pageNumber);
+}
+
+function cleanupDistantPages(
+  doc: PDFDocumentProxy,
+  pdfId: string | undefined,
+  currentPage: number
+) {
+  if (!pdfId) return;
+  const loaded = loadedPagesByDoc.get(pdfId);
+  if (!loaded) return;
+  for (const n of Array.from(loaded)) {
+    if (Math.abs(n - currentPage) <= PAGE_KEEP_RADIUS) continue;
+    // getPage() returns synchronously from the doc-level cache once the page
+    // is loaded. We don't await — if the page is still loading, skip; we'll
+    // catch it next render. cleanup() is idempotent and only frees fonts /
+    // operator lists, not the page proxy itself.
+    doc.getPage(n).then((p) => {
+      try {
+        p.cleanup();
+      } catch {
+        /* */
+      }
+    }).catch(() => {});
+    loaded.delete(n);
+  }
+}
+
 export interface RenderResult {
   page: PDFPageProxy;
   /** CSS width actually applied to the visible canvas (may differ from
@@ -296,6 +354,10 @@ export async function renderPdfPage(
   pdfId?: string
 ): Promise<RenderResult> {
   const page = await doc.getPage(pageNumber);
+  trackLoadedPage(pdfId, pageNumber);
+  // Free font/op-list state on pages outside the keep-window. Don't touch
+  // the bitmap LRU here — those stay so back-and-forth zoom remains fast.
+  cleanupDistantPages(doc, pdfId, pageNumber);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const viewport = page.getViewport({ scale: scale * dpr });
   const w = Math.round(viewport.width);
@@ -415,8 +477,16 @@ export function prefetchAdjacentPages(
     if (pageCache.has(key) || prefetchInFlight.has(key)) continue;
     prefetchInFlight.add(key);
     const run = async () => {
+      // Doc was disposed between scheduling and the idle slot firing — bail
+      // before touching the destroyed page proxy / cache.
+      if (destroyedDocIds.has(pdfId)) {
+        prefetchInFlight.delete(key);
+        return;
+      }
       try {
         const page = await doc.getPage(target);
+        if (destroyedDocIds.has(pdfId)) return;
+        trackLoadedPage(pdfId, target);
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const viewport = page.getViewport({ scale: scale * dpr });
         const w = Math.round(viewport.width);
@@ -428,8 +498,13 @@ export function prefetchAdjacentPages(
         if (!ctx) return;
         await page.render({ canvasContext: ctx, viewport, canvas: off })
           .promise;
+        if (destroyedDocIds.has(pdfId)) return;
         try {
           const bitmap = await createImageBitmap(off);
+          if (destroyedDocIds.has(pdfId)) {
+            try { bitmap.close(); } catch { /* */ }
+            return;
+          }
           touchCache(key, {
             bitmap,
             width: w,
