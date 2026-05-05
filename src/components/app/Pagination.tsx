@@ -9,14 +9,23 @@ interface Props {
   page: number;
   totalPages: number;
   onChange: (page: number) => void;
+  signablePages?: number[];
 }
 
-export default function Pagination({ locale, page, totalPages, onChange }: Props) {
+export default function Pagination({
+  locale,
+  page,
+  totalPages,
+  onChange,
+  signablePages
+}: Props) {
   const [draft, setDraft] = useState<string>("");
 
   const showInput = totalPages > 1;
+  const outOfRule =
+    signablePages !== undefined && !signablePages.includes(page);
   return (
-    <div className={styles.bar}>
+    <div className={styles.bar} data-out-of-rule={outOfRule || undefined}>
       <button
         type="button"
         className={styles.iconBtn}

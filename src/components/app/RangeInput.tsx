@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./SignaturePanel.module.css";
 import { parseCustomRange } from "./lib/pageRanges";
 
@@ -17,7 +18,12 @@ export default function RangeInput({
   onChange
 }: Props) {
   const result = parseCustomRange(value, totalPages);
-  const hasError = value.trim().length > 0 && result.error !== null && result.error !== "empty";
+  const hasError =
+    value.trim().length > 0 &&
+    result.error !== null &&
+    result.error !== "empty" &&
+    result.error !== "partial";
+  const errorId = useId();
 
   return (
     <div className={styles.rangeWrap}>
@@ -32,8 +38,14 @@ export default function RangeInput({
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
+        aria-invalid={hasError}
+        aria-describedby={hasError ? errorId : undefined}
       />
-      {hasError && <p className={styles.rangeError}>{errorLabel}</p>}
+      {hasError && (
+        <p id={errorId} role="alert" className={styles.rangeError}>
+          {errorLabel}
+        </p>
+      )}
     </div>
   );
 }
