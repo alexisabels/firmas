@@ -55,8 +55,7 @@ const KEYWORDS_EN = [
   "authorized signature",
   "sign here",
   "signed by",
-  "signature:",
-  "signature"
+  "signature:"
 ];
 
 function foldAccents(s: string): string {
@@ -78,8 +77,8 @@ export function getKeywordsFor(locale: Locale): string[] {
 const anchorCache = new Map<string, Promise<TextAnchor[]>>();
 
 function hashKeywords(keywords: string[]): string {
-  // Cheap stable hash: sorted-joined string. Keyword sets are small (~30).
-  return keywords.slice().sort().join("|");
+  // JSON.stringify so a keyword that contains "|" can't collide with a separator.
+  return JSON.stringify(keywords.slice().sort());
 }
 
 export function clearAnchorCache(pdfId: string): void {
@@ -194,6 +193,11 @@ async function findAnchorsInDoc(
       if (fkw.length === 0) continue;
       const idx = folded.indexOf(fkw);
       if (idx < 0) continue;
+      // Reject sub-word matches like "firma:" inside "Confirma:".
+      if (idx > 0) {
+        const prev = folded[idx - 1];
+        if (/[\p{L}\p{N}]/u.test(prev)) continue;
+      }
       const endIdx = Math.min(idx + fkw.length, chars.length);
       const startCh = chars[idx];
       const endCh = chars[endIdx - 1];
@@ -206,7 +210,10 @@ async function findAnchorsInDoc(
       // bottom-left, Y up), so transform[5] is already the baseline Y.
       const pdfYBottom = baseY;
       const matchedText = lineText.slice(idx, idx + fkw.length).trim();
-      const key = `${Math.round(matchMinX)}:${Math.round(pdfYBottom)}:${kw}`;
+      // Dedup by geographic position, not by keyword text: a system keyword
+      // and a custom keyword that fold to the same string would otherwise
+      // emit two anchors on the same bbox.
+      const key = `${pageNumber}:${Math.round(matchMinX)}:${Math.round(pdfYBottom)}`;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({
@@ -218,7 +225,8 @@ async function findAnchorsInDoc(
         page: pageNumber
       });
       if (out.length >= limit) return out;
-      break; // one match per line is enough
+      // continue: the same line may have several "Firma del X:" labels.
+      continue;
     }
   }
   return out;
@@ -233,25 +241,27 @@ export function placeAtAnchor(
   sigWidth: number,
   sigHeight: number,
   placement: AnchorPlacement,
-  margin = 6
+  margin = 6,
+  pageBounds?: { width: number; height: number }
 ): { x: number; y: number } {
+  let x: number;
+  let y: number;
   if (placement === "below") {
-    return {
-      x: anchor.x + anchor.width / 2,
-      y: anchor.y - margin - sigHeight / 2
-    };
+    x = anchor.x + anchor.width / 2;
+    y = anchor.y - margin - sigHeight / 2;
+  } else if (placement === "above") {
+    x = anchor.x + anchor.width / 2;
+    y = anchor.y + anchor.height + margin + sigHeight / 2;
+  } else {
+    // right
+    x = anchor.x + anchor.width + margin + sigWidth / 2;
+    y = anchor.y + anchor.height / 2;
   }
-  if (placement === "above") {
-    return {
-      x: anchor.x + anchor.width / 2,
-      y: anchor.y + anchor.height + margin + sigHeight / 2
-    };
+  if (pageBounds) {
+    x = Math.max(sigWidth / 2, Math.min(pageBounds.width - sigWidth / 2, x));
+    y = Math.max(sigHeight / 2, Math.min(pageBounds.height - sigHeight / 2, y));
   }
-  // right
-  return {
-    x: anchor.x + anchor.width + margin + sigWidth / 2,
-    y: anchor.y + anchor.height / 2
-  };
+  return { x, y };
 }
 
 /**
@@ -270,20 +280,3 @@ export function placementForCustomMatch(
   return null;
 }
 
-/**
- * Try to find an equivalent anchor in another PDF: same matching keyword,
- * same page index. Used when the user picks "apply to all" with an anchor.
- */
-export async function findFirstMatchingAnchor(
-  pdfId: string,
-  buffer: ArrayBuffer,
-  pageCount: number,
-  keyword: string
-): Promise<TextAnchor | null> {
-  const doc = await getPdfDocument(pdfId, buffer);
-  for (let i = 1; i <= Math.min(pageCount, 20); i++) {
-    const found = await findAnchorsInDoc(doc, i, [keyword], 1);
-    if (found.length > 0) return found[0];
-  }
-  return null;
-}
