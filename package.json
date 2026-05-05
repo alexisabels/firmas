@@ -7,9 +7,12 @@
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
+    "postbuild": "node scripts/sync-csp-hashes.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "csp:sync": "node scripts/sync-csp-hashes.mjs",
+    "csp:check": "node scripts/sync-csp-hashes.mjs --check"
   },
   "dependencies": {
     "@astrojs/react": "^3.6.3",
