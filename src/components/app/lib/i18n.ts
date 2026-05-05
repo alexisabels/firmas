@@ -138,10 +138,6 @@ const es: Dict = {
   "toast.signatureSaved": "Firma guardada",
   "toast.signatureDeleted": "Firma eliminada",
   "toast.appliedAll": "Configuración aplicada a {n} PDFs",
-  "toast.autoPlaced":
-    "{n} PDFs posicionados automáticamente bajo el texto detectado",
-  "toast.autoPlacedOne":
-    "1 PDF posicionado automáticamente bajo el texto detectado",
   "toast.customAnchorPlaced":
     "Firma colocada en la página {page}",
   "toast.customAnchorNotFound":
@@ -293,10 +289,6 @@ const en: Dict = {
   "toast.signatureSaved": "Signature saved",
   "toast.signatureDeleted": "Signature deleted",
   "toast.appliedAll": "Configuration applied to {n} PDFs",
-  "toast.autoPlaced":
-    "{n} PDFs auto-placed below the detected text",
-  "toast.autoPlacedOne":
-    "1 PDF auto-placed below the detected text",
   "toast.customAnchorPlaced":
     "Signature placed on page {page}",
   "toast.customAnchorNotFound":

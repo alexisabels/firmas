@@ -74,11 +74,8 @@ import {
 import { pagesForRule, ruleIncludesPage } from "./lib/pageRanges";
 import { clamp } from "./lib/geometry";
 import {
-  type TextAnchor,
   findAnchorsOnPage,
-  getKeywordsFor,
-  placeAtAnchor,
-  placementForCustomMatch
+  placeAtAnchor
 } from "./lib/textAnchors";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -455,7 +452,6 @@ export default function SignerApp({ locale }: Props) {
       if (accepted.length === 0) return;
       setLoadingPdfs({ current: 0, total: accepted.length });
       let processed = 0;
-      const autoAnchorPromises: Promise<boolean>[] = [];
       for (const file of accepted) {
         processed++;
         setLoadingPdfs({ current: processed, total: accepted.length });
@@ -518,115 +514,11 @@ export default function SignerApp({ locale }: Props) {
         }
         if (entry) {
           dispatch({ type: "addPdfs", pdfs: [entry] });
-          // Auto-anchor: if there's an active signature and the first page
-          // has a recognizable signature label (e.g., "Firma del operador"),
-          // place the signature below it as the default. The user can still
-          // tweak afterwards.
-          if (entry && !entry.encrypted && sigForDefault) {
-            const entryForAnchor = entry;
-            const sigForAnchor = sigForDefault;
-            autoAnchorPromises.push(
-              (async () => {
-                try {
-                  const max = Math.min(entryForAnchor.pageCount, 20);
-                  const lastPage = entryForAnchor.pageCount;
-                  // Walk last → first: signatures usually live near the end,
-                  // so a header that repeats on every page should match the
-                  // copy on the final page.
-                  let foundAnchor: TextAnchor | null = null;
-                  let foundPage = 0;
-                  for (let p = lastPage; p >= Math.max(1, lastPage - max + 1); p--) {
-                    const anchors = await findAnchorsOnPage(
-                      entryForAnchor.id,
-                      entryForAnchor.arrayBuffer,
-                      p,
-                      [
-                        ...getKeywordsFor(locale),
-                        ...customKeywords.map((k) => k.text)
-                      ],
-                      1
-                    );
-                    if (anchors.length > 0) {
-                      foundAnchor = anchors[0];
-                      foundPage = p;
-                      break;
-                    }
-                  }
-                  if (!foundAnchor) return false;
-                  const sigW = entryForAnchor.config.width;
-                  const sigH = entryForAnchor.config.height;
-                  // Honour the placement the user picked for this custom
-                  // keyword; fall back to the auto below/above heuristic
-                  // for preset keywords.
-                  const userPlacement = placementForCustomMatch(
-                    foundAnchor,
-                    customKeywords
-                  );
-                  let placement: "below" | "above" | "right";
-                  if (userPlacement) {
-                    placement = userPlacement;
-                  } else {
-                    const margin = 6;
-                    const wantBelow = foundAnchor.y - margin - sigH / 2;
-                    placement = wantBelow - sigH / 2 < 0 ? "above" : "below";
-                  }
-                  const { x, y } = placeAtAnchor(
-                    foundAnchor,
-                    sigW,
-                    sigH,
-                    placement
-                  );
-                  // Make sure the rule actually fires on the matched page.
-                  // Default rule is "last", which is correct when the match
-                  // is on the final page; otherwise, switch to that page.
-                  const willSign = ruleIncludesPage(
-                    entryForAnchor.config.pageRule,
-                    foundPage,
-                    entryForAnchor.pageCount
-                  );
-                  const rulePatch = willSign
-                    ? {}
-                    : {
-                        pageRule: {
-                          kind: "custom" as const,
-                          expression: String(foundPage)
-                        }
-                      };
-                  dispatch({
-                    type: "patchConfig",
-                    pdfId: entryForAnchor.id,
-                    patch: {
-                      x,
-                      y,
-                      signatureId: sigForAnchor.id,
-                      ...rulePatch
-                    },
-                    markConfigured: true
-                  });
-                  return true;
-                } catch {
-                  return false;
-                }
-              })()
-            );
-          }
         }
       }
       setLoadingPdfs(null);
-      if (autoAnchorPromises.length > 0) {
-        const results = await Promise.all(autoAnchorPromises);
-        const placed = results.filter(Boolean).length;
-        if (placed > 0) {
-          pushToast(
-            "info",
-            placed === 1
-              ? t(locale, "toast.autoPlacedOne")
-              : t(locale, "toast.autoPlaced", { n: placed })
-          );
-        }
-      }
     },
-    [activeSignature, locale, pushToast, customKeywords]
+    [activeSignature, locale, pushToast]
   );
 
   useEffect(() => {
@@ -732,14 +624,24 @@ export default function SignerApp({ locale }: Props) {
     );
   }, [activePdf, state.pdfs, pushToast, locale]);
 
-  // ----- Custom keywords: on add, jump to the matching page and place -----
+  // ----- Custom keywords: on add or placement change, jump to the matching
+  // page and re-place. Without this, clicking ↑/↓/→ on an existing keyword
+  // would silently update the saved placement but leave the signature where
+  // it was, which feels broken from the user's POV.
   const handleCustomKeywordsChange = useCallback(
     async (next: CustomKeyword[]) => {
       const added = next.find(
         (k) => !customKeywords.some((c) => c.text === k.text)
       );
+      const placementChanged = added
+        ? null
+        : next.find((k) => {
+            const old = customKeywords.find((c) => c.text === k.text);
+            return old && old.placement !== k.placement;
+          }) ?? null;
       setCustomKeywords(next);
-      if (!added) return;
+      const trigger = added ?? placementChanged;
+      if (!trigger) return;
       if (!activePdf || activePdf.encrypted) return;
       const cfg = activePdf.config;
       const pages = Math.min(activePdf.pageCount, 20);
@@ -750,7 +652,7 @@ export default function SignerApp({ locale }: Props) {
             activePdf.id,
             activePdf.arrayBuffer,
             p,
-            [added.text],
+            [trigger.text],
             1
           );
         } catch {
@@ -762,7 +664,7 @@ export default function SignerApp({ locale }: Props) {
           a,
           cfg.width,
           cfg.height,
-          added.placement
+          trigger.placement
         );
         dispatch({
           type: "patchConfig",
@@ -777,10 +679,12 @@ export default function SignerApp({ locale }: Props) {
         );
         return;
       }
-      pushToast(
-        "info",
-        t(locale, "toast.customAnchorNotFound", { kw: added.text })
-      );
+      if (added) {
+        pushToast(
+          "info",
+          t(locale, "toast.customAnchorNotFound", { kw: added.text })
+        );
+      }
     },
     [customKeywords, activePdf, page, locale, pushToast]
   );
