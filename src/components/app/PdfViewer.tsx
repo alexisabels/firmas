@@ -606,9 +606,15 @@ export default function PdfViewer(props: Props) {
       };
       const local = rotatePoint(delta, { x: 0, y: 0 }, d.rotationDeg);
       const minW = 20;
-      let newW = Math.max(minW, local.x);
+      // Cap width at the page so the user can't drag the signature larger
+      // than the canvas — past that point the bounding box leaves the page
+      // and the signature gets clipped on sign with no obvious cause.
+      const maxW = Math.max(
+        minW,
+        Math.min(viewTransform.pageWidth, viewTransform.pageHeight / d.aspectRatio)
+      );
+      let newW = Math.max(minW, Math.min(maxW, local.x));
       let newH = newW * d.aspectRatio;
-      if (newH < minW * d.aspectRatio) newH = minW * d.aspectRatio;
       const offset = rotatePoint(
         { x: newW / 2, y: -newH / 2 },
         { x: 0, y: 0 },

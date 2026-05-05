@@ -112,7 +112,15 @@ function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         pdfs,
-        activePdfId: state.activePdfId ?? action.pdfs.find((p) => !p.encrypted)?.id ?? null
+        // Prefer a non-encrypted PDF so the user lands on something they can
+        // actually sign. If everything new is encrypted, fall back to the
+        // first one anyway — selecting it surfaces the "protected" overlay
+        // instead of leaving the viewer in the empty state.
+        activePdfId:
+          state.activePdfId ??
+          action.pdfs.find((p) => !p.encrypted)?.id ??
+          action.pdfs[0]?.id ??
+          null
       };
     }
     case "removePdf": {
@@ -352,15 +360,30 @@ export default function SignerApp({ locale }: Props) {
   // When the active PDF changes, open it on the first page that will
   // actually be signed under its current rule, so the user sees the
   // signature placement straight away instead of an empty first page.
+  // When the rule changes on the SAME PDF, only jump if the current page
+  // is no longer covered — otherwise the user would get yanked off a page
+  // they were inspecting just because they tweaked something else.
+  const lastPdfIdRef = useRef<string | null>(null);
+  const ruleKind = activePdf?.config.pageRule.kind;
+  const ruleExpr =
+    activePdf?.config.pageRule.kind === "custom"
+      ? activePdf.config.pageRule.expression
+      : "";
   useEffect(() => {
     if (!activePdf) {
       setPage(1);
+      lastPdfIdRef.current = null;
       return;
     }
     const pages = pagesForRule(activePdf.config.pageRule, activePdf.pageCount);
-    setPage(pages[0] ?? 1);
+    if (lastPdfIdRef.current !== activePdf.id) {
+      lastPdfIdRef.current = activePdf.id;
+      setPage(pages[0] ?? 1);
+      return;
+    }
+    setPage((cur) => (pages.includes(cur) ? cur : pages[0] ?? cur));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePdf?.id]);
+  }, [activePdf?.id, ruleKind, ruleExpr, activePdf?.pageCount]);
 
   // ----- Viewport size guard -----
   useLayoutEffect(() => {
@@ -679,12 +702,10 @@ export default function SignerApp({ locale }: Props) {
         );
         return;
       }
-      if (added) {
-        pushToast(
-          "info",
-          t(locale, "toast.customAnchorNotFound", { kw: added.text })
-        );
-      }
+      pushToast(
+        "info",
+        t(locale, "toast.customAnchorNotFound", { kw: trigger.text })
+      );
     },
     [customKeywords, activePdf, page, locale, pushToast]
   );
@@ -708,7 +729,12 @@ export default function SignerApp({ locale }: Props) {
       pushToast("error", t(locale, "sign.noSignatureSelected"));
       return;
     }
-    const candidates = state.pdfs.filter((p) => p.config.configured && !p.encrypted);
+    const candidates = state.pdfs.filter(
+      (p) =>
+        p.config.configured &&
+        !p.encrypted &&
+        pagesForRule(p.config.pageRule, p.pageCount).length > 0
+    );
     if (candidates.length === 0) {
       pushToast("error", t(locale, "sign.nothingConfigured"));
       return;
@@ -968,8 +994,15 @@ export default function SignerApp({ locale }: Props) {
 
   // ----- Derived flags for top bar -----
   const canApplyAll = !!activePdf && state.pdfs.length > 1 && activePdf.config.configured && !activePdf.encrypted;
+  // A PDF only counts as signable if its page rule actually resolves to at
+  // least one page. Otherwise pdfSigner ships the original bytes unchanged
+  // but reports "1 PDF signed" — silent failure where the user gets back an
+  // unsigned file but a green toast.
   const signableCount = state.pdfs.filter(
-    (p) => p.config.configured && !p.encrypted
+    (p) =>
+      p.config.configured &&
+      !p.encrypted &&
+      pagesForRule(p.config.pageRule, p.pageCount).length > 0
   ).length;
   // canSign also gates while a signing batch is running so the topbar
   // button blocks repeat presses.
