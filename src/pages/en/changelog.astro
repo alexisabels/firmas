@@ -9,6 +9,7 @@ const description =
 const entries = [
   {
     date: "Apr 27, 2026",
+    dateISO: "2026-04-27",
     version: "0.5",
     title: "Practical guides and site reorganisation",
     items: [
@@ -24,6 +25,7 @@ const entries = [
   },
   {
     date: "Apr 20, 2026",
+    dateISO: "2026-04-20",
     version: "0.4",
     title: "Public site with supporting pages",
     items: [
@@ -36,6 +38,7 @@ const entries = [
   },
   {
     date: "Apr 5, 2026",
+    dateISO: "2026-04-05",
     version: "0.3",
     title: "Signature anchoring to text",
     items: [
@@ -46,6 +49,7 @@ const entries = [
   },
   {
     date: "Mar 12, 2026",
+    dateISO: "2026-03-12",
     version: "0.2",
     title: "Vector signature drawn with mouse",
     items: [
@@ -56,6 +60,7 @@ const entries = [
   },
   {
     date: "Feb 20, 2026",
+    dateISO: "2026-02-20",
     version: "0.1",
     title: "Initial public release",
     items: [
@@ -94,7 +99,7 @@ const entries = [
       blogPost: entries.map((e) => ({
         "@type": "BlogPosting",
         headline: `v${e.version} — ${e.title}`,
-        datePublished: e.date,
+        datePublished: e.dateISO,
         url: `https://fdo.app/en/changelog#v${e.version.replace(".", "-")}`,
         author: { "@type": "Organization", name: "Fdo." }
       }))

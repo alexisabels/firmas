@@ -1,4 +1,5 @@
 {
+  "_todo": "Add PNG raster icons 192x192 and 512x512 for installable PWA",
   "name": "Fdo. — Firmar PDFs en lote",
   "short_name": "Fdo.",
   "description": "Firma varios PDFs en tu navegador. Los archivos no salen del dispositivo.",
@@ -15,6 +16,12 @@
     {
       "src": "/favicon.svg",
       "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.svg",
+      "sizes": "180x180",
       "type": "image/svg+xml",
       "purpose": "any"
     },

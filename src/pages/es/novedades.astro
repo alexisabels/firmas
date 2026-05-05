@@ -9,6 +9,7 @@ const description =
 const entries = [
   {
     date: "27 abr 2026",
+    dateISO: "2026-04-27",
     version: "0.5",
     title: "Guías prácticas y reorganización del sitio",
     items: [
@@ -24,6 +25,7 @@ const entries = [
   },
   {
     date: "20 abr 2026",
+    dateISO: "2026-04-20",
     version: "0.4",
     title: "Sitio público con páginas de soporte",
     items: [
@@ -36,6 +38,7 @@ const entries = [
   },
   {
     date: "5 abr 2026",
+    dateISO: "2026-04-05",
     version: "0.3",
     title: "Anclaje de firma a texto",
     items: [
@@ -46,6 +49,7 @@ const entries = [
   },
   {
     date: "12 mar 2026",
+    dateISO: "2026-03-12",
     version: "0.2",
     title: "Firma vectorial dibujada con ratón",
     items: [
@@ -56,6 +60,7 @@ const entries = [
   },
   {
     date: "20 feb 2026",
+    dateISO: "2026-02-20",
     version: "0.1",
     title: "Versión pública inicial",
     items: [
@@ -94,7 +99,7 @@ const entries = [
       blogPost: entries.map((e) => ({
         "@type": "BlogPosting",
         headline: `v${e.version} — ${e.title}`,
-        datePublished: e.date,
+        datePublished: e.dateISO,
         url: `https://fdo.app/es/novedades#v${e.version.replace(".", "-")}`,
         author: { "@type": "Organization", name: "Fdo." }
       }))

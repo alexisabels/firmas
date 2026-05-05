@@ -126,9 +126,11 @@ const year = new Date().getFullYear();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="format-detection" content="telephone=no" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#1d5f5c" />
+    <!-- TODO: favicon.ico for legacy crawlers -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
     <link rel="manifest" href={lang === "es" ? "/manifest-es.json" : "/manifest-en.json"} />
@@ -139,21 +141,24 @@ const year = new Date().getFullYear();
       title={lang === "es" ? "Novedades de Fdo." : "Fdo. changelog"}
       href={lang === "es" ? "/feed-es.xml" : "/feed-en.xml"}
     />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="es" href={altPaths.es} />
-    <link rel="alternate" hreflang="en" href={altPaths.en} />
-    <link rel="alternate" hreflang="x-default" href={altPaths.es} />
+    <link rel="canonical" href={`https://fdo.app${canonical}`} />
+    <link rel="alternate" hreflang="es" href={`https://fdo.app${altPaths.es}`} />
+    <link rel="alternate" hreflang="en" href={`https://fdo.app${altPaths.en}`} />
+    <link rel="alternate" hreflang="x-default" href={`https://fdo.app${altPaths.es}`} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Fdo." />
-    <meta property="og:locale" content={lang === "es" ? "es_ES" : "en_US"} />
+    <meta property="og:url" content={`https://fdo.app${canonical}`} />
+    <meta property="og:locale" content={lang === "es" ? "es_ES" : "en_GB"} />
+    <!-- TODO: og-image PNG raster (1200x630) — many platforms don't render SVG -->
     <meta property="og:image" content={`https://fdo.app/og-image-${lang}.svg`} />
     <meta property="og:image:type" content="image/svg+xml" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Fdo." />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- TODO: twitter:site handle (e.g. @fdo_app) once the account exists -->
     <meta name="twitter:image" content={`https://fdo.app/og-image-${lang}.svg`} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
