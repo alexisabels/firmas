@@ -4,7 +4,7 @@ import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
 
 const title = "Glossary — Fdo.";
 const description =
-  "Terms that appear in Fdo. and in any conversation about PDF signing: simple, advanced and qualified signature; eIDAS, FNMT, Autofirma, text anchoring, localStorage.";
+  "Terms that appear in Fdo. and in any conversation about PDF signing: simple, advanced and qualified signature; eIDAS, FNMT, AutoFirma, text anchoring, localStorage.";
 
 const terms = [
   {
@@ -27,7 +27,7 @@ const terms = [
     id: "qualified-signature",
     term: "Qualified electronic signature",
     body: [
-      "An advanced signature made with a qualified certificate issued by an authorised trust service provider. It is legally equivalent to a handwritten signature.",
+      "An advanced signature made with a qualified certificate issued by a qualified trust service provider. It is legally equivalent to a handwritten signature.",
       "It is the kind required for filings with public administrations (tax authority, social security, courts). It is performed using the official electronic-signature tool issued by the relevant government."
     ]
   },
@@ -36,7 +36,7 @@ const terms = [
     term: "eIDAS",
     body: [
       "Regulation (EU) 910/2014 on electronic identification and trust services. It defines the three categories of electronic signature (simple, advanced and qualified) and harmonises their validity across the European Union.",
-      "eIDAS 2 (2024) updates the framework and introduces the European Digital Identity Wallet."
+      "Regulation (EU) 2024/1183 (Wallet) updates the framework and introduces the European Digital Identity Wallet."
     ]
   },
   {
@@ -49,10 +49,10 @@ const terms = [
   },
   {
     id: "autofirma",
-    term: "Autofirma",
+    term: "AutoFirma",
     body: [
       "Free desktop application from the Spanish Government for signing documents with a digital certificate. Runs on Windows, macOS and Linux.",
-      "It is the standard tool for filings with public administrations. It does not handle batches comfortably: each signature happens by opening the document."
+      "It is the standard tool for filings with public administrations. AutoFirma's bulk-signing mode does exist but is hard to find and forces the same template across the entire folder."
     ]
   },
   {
@@ -116,6 +116,20 @@ const terms = [
     body: [
       "The Spanish electronic National Identity card. It carries a qualified digital certificate that allows signing documents with the same legal validity as a handwritten signature.",
       "To use it you need a card reader, or a phone with NFC and the latest version of the DNIe app."
+    ]
+  },
+  {
+    id: "psc",
+    term: "QTSP (qualified trust service provider)",
+    body: [
+      "A supervised entity that issues qualified certificates and other trust services under the eIDAS Regulation (FNMT, Camerfirma, ACA, etc. in Spain)."
+    ]
+  },
+  {
+    id: "valide",
+    term: "VALIDe",
+    body: [
+      "Spanish central-government service for validating electronic signatures and certificates issued by recognised QTSPs."
     ]
   }
 ];

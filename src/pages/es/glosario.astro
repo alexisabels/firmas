@@ -4,7 +4,7 @@ import BreadcrumbsJsonLd from "../../components/BreadcrumbsJsonLd.astro";
 
 const title = "Glosario — Fdo.";
 const description =
-  "Términos que aparecen en Fdo. y en cualquier conversación sobre firma de PDFs: firma simple, avanzada y reconocida; eIDAS, FNMT, Autofirma, anclaje a texto, localStorage.";
+  "Términos que aparecen en Fdo. y en cualquier conversación sobre firma de PDFs: firma simple, avanzada y reconocida; eIDAS, FNMT, AutoFirma, anclaje a texto, localStorage.";
 
 const terms = [
   {
@@ -24,11 +24,12 @@ const terms = [
     ]
   },
   {
-    id: "firma-reconocida",
-    term: "Firma electrónica reconocida (cualificada)",
+    id: "firma-cualificada",
+    term: "Firma electrónica cualificada",
     body: [
-      "Firma avanzada hecha con un certificado cualificado emitido por un prestador de servicios autorizado. Equivale legalmente a la firma manuscrita.",
-      "Es la que exige la administración pública española para sedes electrónicas (Agencia Tributaria, Seguridad Social, ayuntamientos, justicia). Se hace con Autofirma u otras herramientas oficiales."
+      "Firma avanzada hecha con un certificado cualificado emitido por un prestador cualificado de servicios de confianza. Equivale legalmente a la firma manuscrita.",
+      "Es la que exige la administración pública española para sedes electrónicas (Agencia Tributaria, Seguridad Social, ayuntamientos, justicia). Se hace con AutoFirma u otras herramientas oficiales.",
+      "«Firma electrónica reconocida» es el sinónimo histórico de la antigua Ley 59/2003 (derogada en 2020). Hoy el marco aplicable es la Ley 6/2020 y el Reglamento eIDAS."
     ]
   },
   {
@@ -36,7 +37,7 @@ const terms = [
     term: "eIDAS",
     body: [
       "Reglamento (UE) 910/2014 sobre identificación electrónica y servicios de confianza. Define las tres categorías de firma electrónica (simple, avanzada y cualificada) y armoniza su validez en toda la Unión Europea.",
-      "El Reglamento eIDAS 2 (2024) actualiza el marco e introduce la cartera europea de identidad digital."
+      "El Reglamento (UE) 2024/1183 (Wallet) actualiza el marco e introduce la cartera europea de identidad digital."
     ]
   },
   {
@@ -49,10 +50,10 @@ const terms = [
   },
   {
     id: "autofirma",
-    term: "Autofirma",
+    term: "AutoFirma",
     body: [
       "Aplicación de escritorio gratuita del Gobierno de España para firmar documentos con certificado digital. Funciona en Windows, macOS y Linux.",
-      "Es la herramienta estándar para presentaciones en sedes electrónicas. No procesa lotes de forma cómoda: cada firma se hace abriendo el documento."
+      "Es la herramienta estándar para presentaciones en sedes electrónicas. El modo de firma masiva de AutoFirma existe pero está poco visible y obliga a la misma plantilla por carpeta."
     ]
   },
   {
@@ -116,6 +117,20 @@ const terms = [
     body: [
       "Documento Nacional de Identidad electrónico. Contiene un certificado digital cualificado que permite firmar documentos con la misma validez legal que la firma manuscrita.",
       "Para usarlo hace falta un lector de tarjetas o un móvil con NFC y la app de DNIe en su versión más reciente."
+    ]
+  },
+  {
+    id: "psc",
+    term: "PSC (Prestador cualificado de servicios de confianza)",
+    body: [
+      "Entidad supervisada que emite certificados cualificados y otros servicios de confianza al amparo del Reglamento eIDAS (FNMT, Camerfirma, ACA, etc.)."
+    ]
+  },
+  {
+    id: "valide",
+    term: "VALIDe",
+    body: [
+      "Servicio de la Administración General del Estado para validar firmas electrónicas y certificados emitidos por PSC reconocidos."
     ]
   }
 ];
