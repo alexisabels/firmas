@@ -64,9 +64,24 @@ function sha256(body) {
   return "'sha256-" + createHash("sha256").update(body).digest("base64") + "'";
 }
 
+function parseDirectives(csp) {
+  return csp.split(";").map((d) => d.trim()).filter(Boolean);
+}
+
+function getScriptSrcHashes(csp) {
+  const dir = parseDirectives(csp).find((d) => /^script-src\s/i.test(d));
+  if (!dir) return new Set();
+  return new Set(
+    dir
+      .split(/\s+/)
+      .slice(1)
+      .filter((t) => /^'sha(256|384|512)-/.test(t))
+  );
+}
+
 function rewriteScriptSrc(csp, tokens) {
   // Reescribe únicamente la directiva script-src, conservando el resto.
-  const directives = csp.split(";").map((d) => d.trim()).filter(Boolean);
+  const directives = parseDirectives(csp);
   let found = false;
   const next = directives.map((d) => {
     if (!/^script-src\s/i.test(d)) return d;
@@ -75,6 +90,12 @@ function rewriteScriptSrc(csp, tokens) {
   });
   if (!found) next.unshift("script-src " + tokens.join(" "));
   return next.join("; ");
+}
+
+function setsEqual(a, b) {
+  if (a.size !== b.size) return false;
+  for (const v of a) if (!b.has(v)) return false;
+  return true;
 }
 
 function fail(msg) {
@@ -112,25 +133,33 @@ if (!headerBlock) fail("No encuentro el bloque de headers para /(.*) en vercel.j
 const cspHeader = headerBlock.headers.find((h) => h.key === "Content-Security-Policy");
 if (!cspHeader) fail("No encuentro el header Content-Security-Policy en vercel.json.");
 
-const before = cspHeader.value;
-const after = rewriteScriptSrc(before, tokens);
-cspHeader.value = after;
+const presentHashes = getScriptSrcHashes(cspHeader.value);
+const inSync = setsEqual(presentHashes, hashes);
+const plural = hashes.size === 1 ? "" : "es";
 
-const nextRaw = JSON.stringify(config, null, 2).replace(/\n/g, eol) + eol;
-
-if (nextRaw === raw) {
-  console.log("[csp] vercel.json ya está sincronizado (" + hashes.size + " hash" + (hashes.size === 1 ? "" : "es") + " inline).");
+if (inSync) {
+  console.log("[csp] vercel.json ya está sincronizado (" + hashes.size + " hash" + plural + " inline).");
   process.exit(0);
 }
 
+const missing = [...hashes].filter((h) => !presentHashes.has(h));
+const extra = [...presentHashes].filter((h) => !hashes.has(h));
+
 if (CHECK) {
-  console.error("[csp] vercel.json desincronizado. Hashes inline encontrados:");
-  for (const h of [...hashes].sort()) console.error("  " + h);
+  console.error("[csp] vercel.json desincronizado.");
+  if (missing.length) {
+    console.error("Faltan en script-src:");
+    for (const h of missing.sort()) console.error("  + " + h);
+  }
+  if (extra.length) {
+    console.error("Sobran en script-src:");
+    for (const h of extra.sort()) console.error("  - " + h);
+  }
   console.error("Ejecuta `npm run csp:sync` y commitea el cambio.");
   process.exit(1);
 }
 
+cspHeader.value = rewriteScriptSrc(cspHeader.value, tokens);
+const nextRaw = JSON.stringify(config, null, 2).replace(/\n/g, eol) + eol;
 writeFileSync(VERCEL_JSON, nextRaw);
-console.log("[csp] vercel.json actualizado (" + hashes.size + " hash" + (hashes.size === 1 ? "" : "es") + " inline desde " + htmlFiles.length + " HTML).");
-console.log("Archivos escaneados:");
-for (const f of htmlFiles) console.log("  " + relative(ROOT, f).replace(/\\/g, "/"));
+console.log("[csp] vercel.json actualizado (" + hashes.size + " hash" + plural + " inline desde " + htmlFiles.length + " HTML).");
