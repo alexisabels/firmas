@@ -1,5 +1,63 @@
 import type { AnchorPlacement, CustomKeyword, Signature } from "./types";
 
+/** Forma legacy en localStorage anterior al modelo base+text. La conservamos
+ *  aquí únicamente para migrar al cargar — nunca se escribe. */
+interface LegacySignature {
+  id: string;
+  name: string;
+  source: { kind: "upload" | "drawn"; dataUrl: string };
+  aspectRatio: number;
+  createdAt: number;
+}
+
+function migrateSignature(raw: unknown): Signature | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Partial<Signature> & Partial<LegacySignature>;
+  if (typeof r.id !== "string" || typeof r.name !== "string") return null;
+  if (typeof r.createdAt !== "number") return null;
+  // Forma nueva: ya tiene base + preview, devolver tal cual con saneo.
+  if (r.base && r.preview) {
+    // Capa de texto: rellenar campos opcionales que se hayan añadido
+    // después (e.g. `position`) — firmas guardadas antes del cambio
+    // simplemente no lo tienen y caen al default.
+    const text = r.text
+      ? {
+          ...r.text,
+          position: r.text.position ?? "below"
+        }
+      : null;
+    return {
+      id: r.id,
+      name: r.name,
+      base: r.base,
+      text,
+      preview: r.preview,
+      createdAt: r.createdAt
+    };
+  }
+  // Forma legacy: { source: { kind, dataUrl }, aspectRatio }.
+  const src = r.source;
+  if (
+    !src ||
+    typeof src !== "object" ||
+    typeof (src as { dataUrl?: unknown }).dataUrl !== "string"
+  ) {
+    return null;
+  }
+  const dataUrl = (src as { dataUrl: string }).dataUrl;
+  const kind = (src as { kind?: unknown }).kind;
+  const origin: "drawn" | "upload" = kind === "drawn" ? "drawn" : "upload";
+  const ar = typeof r.aspectRatio === "number" ? r.aspectRatio : 0.4;
+  return {
+    id: r.id,
+    name: r.name,
+    base: { kind: "image", dataUrl, aspectRatio: ar, origin },
+    text: null,
+    preview: { dataUrl, aspectRatio: ar },
+    createdAt: r.createdAt
+  };
+}
+
 const KEY_SIGNATURES = "fdo:v1:signatures";
 const KEY_ACTIVE = "fdo:v1:activeSignatureId";
 const KEY_CUSTOM_KEYWORDS = "fdo:v1:customKeywords";
@@ -49,13 +107,12 @@ export function getSignatures(): Signature[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (s: unknown): s is Signature =>
-        !!s &&
-        typeof (s as Signature).id === "string" &&
-        typeof (s as Signature).name === "string" &&
-        !!(s as Signature).source
-    );
+    const out: Signature[] = [];
+    for (const item of parsed) {
+      const m = migrateSignature(item);
+      if (m) out.push(m);
+    }
+    return out;
   } catch {
     return [];
   }

@@ -18,6 +18,11 @@
   display: flex;
   flex-direction: column;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: width 180ms ease;
+}
+
+.dialogWide {
+  width: 920px;
 }
 
 .header {
@@ -330,7 +335,6 @@
 .saveRow {
   display: flex;
   gap: 8px;
-  margin-top: 12px;
 }
 
 .nameInput {
@@ -386,4 +390,302 @@
   .primaryBtn:active:not(:disabled) {
     transform: none;
   }
+  .dialog {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Composer
+ *
+ * Layout vertical: preview gigante arriba (sticky cuando se hace scroll
+ * en el form), formulario debajo, save row al fondo del diálogo.
+ * Filosofía: la firma es el resultado, así que ocupa el sitio principal
+ * y siempre se ve a tamaño grande aunque el usuario sólo haya escrito
+ * "Juan".
+ * ------------------------------------------------------------------ */
+
+.composerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.composerPreviewCol {
+  /* Sticky en la parte superior del scroll, así la firma siempre es
+   * visible mientras se edita el form de abajo. Compacto a propósito:
+   * informativo, no dominante. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg) 86%, color-mix(in srgb, var(--bg) 92%, transparent) 100%);
+  padding: 14px 24px 14px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.composerForm {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 22px 24px 8px 24px;
+  min-width: 0;
+}
+
+.composerFooter {
+  /* Vive como hermano de composerBody dentro del dialog flex-column —
+   * naturalmente queda al fondo. No necesita position: sticky. */
+  flex: 0 0 auto;
+  background: var(--bg);
+  padding: 14px 24px 18px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionTitle {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.imageMount {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  padding: 2px;
+  gap: 2px;
+}
+
+.segmentedItem {
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  border: 0;
+  color: var(--text-soft);
+  padding: 5px 12px;
+  border-radius: calc(var(--radius-sm) - 2px);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.segmentedItem:hover:not(.segmentedItemActive) {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.segmentedItemActive {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.segmentedCompact .segmentedItem {
+  font-size: 12px;
+  padding: 3px 10px;
+  min-width: 28px;
+  text-align: center;
+}
+
+.toggleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggleRow input {
+  margin: 0;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.fieldInput,
+.fieldTextarea {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.fieldTextarea {
+  resize: vertical;
+  font-family: inherit;
+  min-height: 44px;
+}
+
+.fieldInput:focus,
+.fieldTextarea:focus {
+  outline: none;
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.styleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.styleLabel {
+  font-size: 12px;
+  color: var(--text-soft);
+  min-width: 80px;
+}
+
+/* Preview — el bloque más importante de la pantalla. Va a lo ancho. */
+
+.previewLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.previewLabel {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.previewSubLabel {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.previewPaper {
+  position: relative;
+  /* Gradiente de blanco a un blanco-cálido del propio sistema de
+   * tokens — encaja con el tono beige-cálido del resto de fdo, no
+   * destaca como un parche frío. */
+  background: var(--bg);
+  background-image: linear-gradient(180deg, var(--bg) 0%, var(--bg-softer) 100%);
+  border-radius: 8px;
+  width: 100%;
+  /* Altura fija — la firma se escala para llenar el alto disponible
+   * con `object-fit: contain`, así independientemente de cuántas líneas
+   * de texto tenga, siempre ocupa los mismos 152px verticales útiles
+   * (180 - 28 padding). El layout no salta. */
+  height: 180px;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 4px 12px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.previewRendered {
+  display: block;
+  /* `max-width/max-height: 100%` con `object-fit: contain` deja que la
+   * firma se haga tan grande como permita el marco respetando aspect
+   * ratio. Para firmas pequeñas (e.g. canvas 200×80) escala SIEMPRE al
+   * tamaño máximo posible — no se queda enana. Para firmas grandes
+   * (canvas 1200×450) se reduce hasta caber. */
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  /* Forzamos a que tome el ancho/alto disponible si el natural es menor:
+   * truco con object-fit + dimensiones explícitas. */
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.previewEmpty {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-muted);
+  text-align: left;
+  margin: 0;
+  max-width: 480px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.previewEmpty p {
+  margin: 0;
+}
+
+.previewEmptyIcon {
+  width: 22px;
+  height: 22px;
+  opacity: 0.4;
+  flex-shrink: 0;
+}
+
+.savedPreviewBox {
+  width: 80px;
+  height: 50px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.savedPreviewImg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }

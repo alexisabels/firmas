@@ -145,6 +145,13 @@
   opacity: 0.6;
 }
 
+.progressHint {
+  font-size: 12px;
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
 .dropOverlay {
   position: fixed;
   inset: 0;

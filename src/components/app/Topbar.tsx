@@ -15,6 +15,7 @@ interface Props {
   activeSignatureId: string | null;
   canApplyAll: boolean;
   canSign: boolean;
+  canAutofirma: boolean;
   pdfsCount: number;
   signableCount: number;
   leftCollapsed: boolean;
@@ -23,11 +24,13 @@ interface Props {
   canRedo: boolean;
   applyAllReason?: string;
   signReason?: string;
+  autofirmaReason?: string;
   onSelectSignature: (id: string | null) => void;
   onCreateNew: () => void;
   onOpenManager: () => void;
   onApplyAll: () => void;
   onSignDownload: () => void;
+  onAutofirmaSign: () => void;
   onToggleLeft: () => void;
   onToggleRight: () => void;
   onUndo: () => void;
@@ -43,6 +46,7 @@ export default function Topbar({
   activeSignatureId,
   canApplyAll,
   canSign,
+  canAutofirma,
   signableCount,
   leftCollapsed,
   rightCollapsed,
@@ -50,11 +54,13 @@ export default function Topbar({
   canRedo,
   applyAllReason,
   signReason,
+  autofirmaReason,
   onSelectSignature,
   onCreateNew,
   onOpenManager,
   onApplyAll,
   onSignDownload,
+  onAutofirmaSign,
   onToggleLeft,
   onToggleRight,
   onUndo,
@@ -180,18 +186,46 @@ export default function Topbar({
           type="button"
           className={
             !canSign && signReason
-              ? `${styles.btnPrimary} ${styles.withTooltip}`
-              : styles.btnPrimary
+              ? `${styles.btnGhost} ${styles.withTooltip}`
+              : styles.btnGhost
           }
           disabled={!canSign}
           onClick={onSignDownload}
           data-tooltip={!canSign && signReason ? signReason : undefined}
           aria-label={!canSign ? signReason : undefined}
+          title={t(locale, "topbar.signVisualTooltip")}
         >
-          <span>{t(locale, "topbar.signDownload")}</span>
+          <span>{t(locale, "topbar.signVisual")}</span>
           {signableCount > 0 && (
-            <span className={styles.btnBadge}>{signableCount}</span>
+            <span className={styles.btnBadgeGhost}>{signableCount}</span>
           )}
+        </button>
+        <button
+          type="button"
+          className={
+            !canAutofirma && autofirmaReason
+              ? `${styles.btnAutofirma} ${styles.withTooltip}`
+              : styles.btnAutofirma
+          }
+          disabled={!canAutofirma}
+          onClick={onAutofirmaSign}
+          data-tooltip={
+            !canAutofirma && autofirmaReason ? autofirmaReason : undefined
+          }
+          aria-label={
+            !canAutofirma
+              ? autofirmaReason
+              : `${t(locale, "topbar.autofirmaPrefix")} Autofirma`
+          }
+          title={t(locale, "topbar.autofirmaTooltip")}
+        >
+          <span>{t(locale, "topbar.autofirmaPrefix")}</span>
+          <img
+            src="/AutofirmawebRed.png"
+            alt="Autofirma"
+            className={styles.autofirmaLogo}
+            draggable={false}
+          />
         </button>
         <button
           type="button"

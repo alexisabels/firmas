@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./SignatureManager.module.css";
 
 interface Props {
@@ -7,6 +7,11 @@ interface Props {
   invalidMsg: string;
   emptyMsg: string;
   onChange: (dataUrl: string | null, aspectRatio: number) => void;
+  /** Show this image as the current preview when the component mounts.
+   *  Used by the edit-existing-signature flow. The user can replace it by
+   *  picking a new file. */
+  initialDataUrl?: string | null;
+  initialAspectRatio?: number;
 }
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -16,13 +21,22 @@ export default function SignatureUpload({
   hint,
   invalidMsg,
   emptyMsg,
-  onChange
+  onChange,
+  initialDataUrl,
+  initialAspectRatio
 }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(initialDataUrl ?? null);
   const [dragOver, setDragOver] = useState(false);
+
+  useEffect(() => {
+    if (initialDataUrl) {
+      onChange(initialDataUrl, initialAspectRatio ?? 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function reject(msg: string) {
     setError(msg);

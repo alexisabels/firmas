@@ -11,6 +11,13 @@ const es: Dict = {
   "topbar.manage": "Gestionar firmas",
   "topbar.applyAll": "Aplicar a todos los PDFs",
   "topbar.signDownload": "Firmar y descargar",
+  "topbar.signVisual": "Sólo sello visual",
+  "topbar.signVisualTooltip":
+    "Estampa la firma como imagen en el PDF, sin firma criptográfica. Útil para borradores o cuando no necesitas validez legal.",
+  "topbar.autofirma": "Firmar electrónicamente",
+  "topbar.autofirmaPrefix": "Firmar con",
+  "topbar.autofirmaTooltip":
+    "Firma criptográfica con Autofirma usando tu certificado digital. La rúbrica visible se coloca donde tienes la firma.",
   "topbar.applyAllConfirmTitle": "Aplicar a todos los PDFs",
   "topbar.applyAllConfirmText":
     "Se copiarán la firma, posición, tamaño, rotación, opacidad y regla de páginas del PDF actual al resto de PDFs en la lista. Esto sobrescribe la configuración existente.",
@@ -103,6 +110,10 @@ const es: Dict = {
   "manager.empty": "Aún no has guardado ninguna firma.",
   "manager.createFirst": "Crear firma",
   "manager.use": "Usar esta",
+  "manager.edit": "Editar",
+  "manager.editTitle": "Editar firma",
+  "manager.editSave": "Guardar cambios",
+  "manager.editBack": "Volver",
   "manager.deleteConfirmTitle": "Eliminar firma",
   "manager.deleteConfirmText":
     "Se eliminará esta firma de tus firmas guardadas. Los PDFs ya firmados no se verán afectados.",
@@ -138,6 +149,7 @@ const es: Dict = {
   "toast.quotaExceeded":
     "No queda espacio en el navegador. Borra alguna firma antigua e inténtalo de nuevo.",
   "toast.signatureSaved": "Firma guardada",
+  "toast.signatureUpdated": "Cambios guardados",
   "toast.signatureDeleted": "Firma eliminada",
   "toast.appliedAll": "Configuración aplicada a {n} PDFs",
   "toast.customAnchorPlaced":
@@ -176,7 +188,62 @@ const es: Dict = {
   "upload.tooLarge": "La imagen es demasiado grande (máx 2 MB).",
   "upload.notImage": "El archivo no es una imagen válida.",
   "upload.empty": "La imagen está vacía.",
-  "upload.suggestPng": "Para fondo transparente, sube un PNG con alpha."
+  "upload.suggestPng": "Para fondo transparente, sube un PNG con alpha.",
+  "autofirma.disabled.noPdf": "Selecciona un PDF de la lista primero.",
+  "autofirma.disabled.encrypted":
+    "Este PDF está protegido por contraseña y no puede firmarse.",
+  "autofirma.progress.stamping": "Aplicando sello visual…",
+  "autofirma.progress.signing": "Firmando con Autofirma…",
+  "autofirma.progress.hint":
+    "Confirma tu certificado en la ventana de Autofirma. Esto puede tardar unos segundos.",
+  "autofirma.success": "PDF firmado digitalmente",
+  "autofirma.error.noPdf": "Selecciona un PDF antes de firmar.",
+  "autofirma.error.encrypted":
+    "El PDF está protegido por contraseña y no puede firmarse.",
+  "autofirma.error.notInstalled":
+    "No se ha podido contactar con Autofirma. Compruébalo: instalado, abierto y protocolo afirma:// permitido en el navegador.",
+  "autofirma.error.cancelled": "Firma cancelada en Autofirma.",
+  "autofirma.error.noCert":
+    "No se encontró ningún certificado digital válido en tu equipo.",
+  "autofirma.error.badFormat": "Autofirma rechazó el formato del PDF.",
+  "autofirma.error.loadFailed":
+    "No se pudo cargar el cliente de Autofirma. Recarga la página y reinténtalo.",
+  "autofirma.error.timeout":
+    "Autofirma no respondió a tiempo. ¿Llegaste a confirmar la firma?",
+  "autofirma.error.unknown": "Error inesperado al firmar con Autofirma.",
+  "manager.compose.imageTitle": "Imagen de la firma",
+  "manager.compose.imageNone": "Ninguna",
+  "manager.compose.imageDraw": "Dibujar",
+  "manager.compose.imageUpload": "Subir",
+  "manager.compose.imageNoneHint":
+    "La firma será sólo texto, sin imagen. Útil para firmas tipo \"Fdo.: NOMBRE\" sin trazo manuscrito.",
+  "manager.compose.textTitle": "Bloque de texto",
+  "manager.compose.textToggle": "Añadir texto debajo de la imagen",
+  "manager.compose.fieldName": "Nombre y apellidos",
+  "manager.compose.fieldDni": "DNI / NIF",
+  "manager.compose.fieldRole": "Cargo",
+  "manager.compose.fieldCity": "Ciudad",
+  "manager.compose.fieldFreeText": "Texto libre",
+  "manager.compose.fieldFreeTextHint":
+    "Cualquier cosa extra: motivo, expediente, una segunda línea de cargo…",
+  "manager.compose.prefixFdo": "Anteponer \"Fdo.:\" al nombre",
+  "manager.compose.showDate": "Incluir fecha del día al firmar",
+  "manager.compose.styleAlign": "Alineación",
+  "manager.compose.styleSize": "Tamaño",
+  "manager.compose.stylePosition": "Posición",
+  "manager.compose.posBelow": "Debajo",
+  "manager.compose.posAbove": "Arriba",
+  "manager.compose.posRight": "Derecha",
+  "manager.compose.posLeft": "Izquierda",
+  "manager.compose.previewLabel": "Vista previa",
+  "manager.compose.previewSubLabel": "Aspecto al firmar el PDF",
+  "manager.compose.previewEmpty":
+    "Elige una imagen, añade texto, o ambas cosas. Aquí verás cómo queda al firmar.",
+  "manager.compose.previewLoading": "Generando vista previa…",
+  "manager.compose.previewError":
+    "No se pudo generar la vista previa. Revisa la imagen subida.",
+  "manager.compose.needSomething":
+    "Una firma necesita al menos una imagen o un campo de texto."
 };
 
 const en: Dict = {
@@ -188,6 +255,13 @@ const en: Dict = {
   "topbar.manage": "Manage signatures",
   "topbar.applyAll": "Apply to all PDFs",
   "topbar.signDownload": "Sign and download",
+  "topbar.signVisual": "Visual stamp only",
+  "topbar.signVisualTooltip":
+    "Stamps the signature image into the PDF, without cryptographic signing. Use for drafts or when legal validity isn't needed.",
+  "topbar.autofirma": "Sign digitally",
+  "topbar.autofirmaPrefix": "Sign with",
+  "topbar.autofirmaTooltip":
+    "Cryptographic signature with Autofirma using your digital certificate. The visible rubric is placed where you put the signature.",
   "topbar.applyAllConfirmTitle": "Apply to all PDFs",
   "topbar.applyAllConfirmText":
     "Signature, position, size, rotation, opacity and page rule from the current PDF will be copied to all other PDFs in the list. This overwrites their existing configuration.",
@@ -279,6 +353,10 @@ const en: Dict = {
   "manager.empty": "You haven't saved any signatures yet.",
   "manager.createFirst": "Create signature",
   "manager.use": "Use this",
+  "manager.edit": "Edit",
+  "manager.editTitle": "Edit signature",
+  "manager.editSave": "Save changes",
+  "manager.editBack": "Back",
   "manager.deleteConfirmTitle": "Delete signature",
   "manager.deleteConfirmText":
     "This signature will be removed from your saved signatures. Already-signed PDFs are not affected.",
@@ -314,6 +392,7 @@ const en: Dict = {
   "toast.quotaExceeded":
     "Browser storage is full. Delete an old signature and try again.",
   "toast.signatureSaved": "Signature saved",
+  "toast.signatureUpdated": "Changes saved",
   "toast.signatureDeleted": "Signature deleted",
   "toast.appliedAll": "Configuration applied to {n} PDFs",
   "toast.customAnchorPlaced":
@@ -351,7 +430,62 @@ const en: Dict = {
   "upload.tooLarge": "Image is too large (max 2 MB).",
   "upload.notImage": "File is not a valid image.",
   "upload.empty": "Image is empty.",
-  "upload.suggestPng": "For a transparent background, upload a PNG with alpha."
+  "upload.suggestPng": "For a transparent background, upload a PNG with alpha.",
+  "autofirma.disabled.noPdf": "Select a PDF from the list first.",
+  "autofirma.disabled.encrypted":
+    "This PDF is password-protected and cannot be signed.",
+  "autofirma.progress.stamping": "Applying visual stamp…",
+  "autofirma.progress.signing": "Signing with Autofirma…",
+  "autofirma.progress.hint":
+    "Confirm your certificate in the Autofirma window. This may take a few seconds.",
+  "autofirma.success": "PDF digitally signed",
+  "autofirma.error.noPdf": "Select a PDF before signing.",
+  "autofirma.error.encrypted":
+    "The PDF is password-protected and cannot be signed.",
+  "autofirma.error.notInstalled":
+    "Could not reach Autofirma. Check it's installed, running and the afirma:// protocol is allowed by your browser.",
+  "autofirma.error.cancelled": "Signing was cancelled in Autofirma.",
+  "autofirma.error.noCert":
+    "No valid digital certificate was found on your computer.",
+  "autofirma.error.badFormat": "Autofirma rejected the PDF format.",
+  "autofirma.error.loadFailed":
+    "Could not load the Autofirma client. Reload the page and try again.",
+  "autofirma.error.timeout":
+    "Autofirma didn't respond in time. Did you confirm the signature?",
+  "autofirma.error.unknown": "Unexpected error while signing with Autofirma.",
+  "manager.compose.imageTitle": "Signature image",
+  "manager.compose.imageNone": "None",
+  "manager.compose.imageDraw": "Draw",
+  "manager.compose.imageUpload": "Upload",
+  "manager.compose.imageNoneHint":
+    "Text-only signature. Useful for typed signatures without a handwritten stroke.",
+  "manager.compose.textTitle": "Text block",
+  "manager.compose.textToggle": "Add text below the image",
+  "manager.compose.fieldName": "Full name",
+  "manager.compose.fieldDni": "ID / Tax ID",
+  "manager.compose.fieldRole": "Role",
+  "manager.compose.fieldCity": "City",
+  "manager.compose.fieldFreeText": "Free text",
+  "manager.compose.fieldFreeTextHint":
+    "Anything extra: reason, file number, a second role line…",
+  "manager.compose.prefixFdo": "Prepend \"Signed:\" to the name",
+  "manager.compose.showDate": "Include the day's date when signing",
+  "manager.compose.styleAlign": "Alignment",
+  "manager.compose.styleSize": "Size",
+  "manager.compose.stylePosition": "Position",
+  "manager.compose.posBelow": "Below",
+  "manager.compose.posAbove": "Above",
+  "manager.compose.posRight": "Right",
+  "manager.compose.posLeft": "Left",
+  "manager.compose.previewLabel": "Preview",
+  "manager.compose.previewSubLabel": "How it looks on the PDF",
+  "manager.compose.previewEmpty":
+    "Pick an image, add text, or both. The signature will appear here.",
+  "manager.compose.previewLoading": "Rendering preview…",
+  "manager.compose.previewError":
+    "Could not render the preview. Check the uploaded image.",
+  "manager.compose.needSomething":
+    "A signature needs at least one image or one text field."
 };
 
 const dicts: Record<Locale, Dict> = { es, en };

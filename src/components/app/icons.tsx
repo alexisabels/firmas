@@ -166,3 +166,23 @@ export function IconHelp(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function IconShieldCheck(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M8 1.5l5 1.5v4.5c0 3-2 5.5-5 6.5-3-1-5-3.5-5-6.5V3l5-1.5z" />
+      <path d="M5.5 8l2 2 3-3.5" />
+    </svg>
+  );
+}
+
+export function IconSignaturePreview(props: SVGProps<SVGSVGElement>) {
+  // Una rúbrica curva sobre una línea de firma — suficientemente
+  // reconocible como "aquí va una firma" sin ser caricaturesco.
+  return (
+    <svg {...base} {...props} viewBox="0 0 24 24">
+      <path d="M3 14c2-3 4-5 6-5 1.5 0 1.5 2 0 3-2 1.4-2 1.4 0 1.5 2 .1 4-1 6-3" />
+      <path d="M3 19h18" />
+    </svg>
+  );
+}

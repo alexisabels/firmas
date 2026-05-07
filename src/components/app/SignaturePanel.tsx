@@ -60,7 +60,7 @@ export default function SignaturePanel({
         {signature ? (
           <div className={styles.activeSig}>
             <div className={styles.sigPreview}>
-              <img src={signature.source.dataUrl} alt="" />
+              <img src={signature.preview.dataUrl} alt="" />
             </div>
             <div className={styles.activeSigMeta}>
               <span className={styles.activeSigName} title={signature.name}>
@@ -124,7 +124,7 @@ export default function SignaturePanel({
               step={1}
               value={cfg.width}
               onChange={(v) => {
-                const ar = signature?.aspectRatio ?? cfg.height / cfg.width;
+                const ar = signature?.preview.aspectRatio ?? cfg.height / cfg.width;
                 onConfigChange(
                   { width: v, height: v * ar },
                   { historyDebounce: true }

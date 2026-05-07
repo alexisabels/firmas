@@ -5,6 +5,10 @@ interface Props {
   onChange: (dataUrl: string | null, aspectRatio: number) => void;
   drawHint: string;
   clearLabel: string;
+  /** Pre-paint the canvas with this image so the user can draw on top of it.
+   *  Used by the edit-existing-signature flow. */
+  initialDataUrl?: string | null;
+  initialAspectRatio?: number;
 }
 
 const W = 600;
@@ -14,7 +18,9 @@ const STROKE = 3;
 export default function SignatureDrawCanvas({
   onChange,
   drawHint,
-  clearLabel
+  clearLabel,
+  initialDataUrl,
+  initialAspectRatio
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
@@ -37,6 +43,36 @@ export default function SignatureDrawCanvas({
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#111";
     ctx.lineWidth = STROKE;
+
+    // Pre-fill from an existing signature image (edit flow). Fit-contain
+    // inside the canvas so the user has margin to add strokes around it,
+    // and emit the ORIGINAL dataUrl back to the parent — re-cropping the
+    // canvas would slightly resize and re-encode an image that hasn't
+    // actually changed yet.
+    if (initialDataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        const iw = img.width;
+        const ih = img.height;
+        if (iw === 0 || ih === 0) return;
+        const margin = 12;
+        const maxW = W - margin * 2;
+        const maxH = H - margin * 2;
+        const scale = Math.min(maxW / iw, maxH / ih, 1);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (W - dw) / 2;
+        const dy = (H - dh) / 2;
+        ctx.drawImage(img, dx, dy, dw, dh);
+        dirtyRef.current = true;
+        setEmpty(false);
+        // Emit the original dataUrl directly so the parent preview matches
+        // exactly what the user saved before editing.
+        onChange(initialDataUrl, initialAspectRatio ?? ih / iw);
+      };
+      img.src = initialDataUrl;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function pointFromEvent(e: PointerEvent | React.PointerEvent) {

@@ -1,14 +1,48 @@
 export type Locale = "es" | "en";
 
-export type SignatureSource =
-  | { kind: "upload"; dataUrl: string }
-  | { kind: "drawn"; dataUrl: string };
+/** Capa visual de imagen: trazo dibujado, imagen subida, o ninguna (firma
+ * sólo de texto). El campo `origin` se conserva para mostrar el origen en
+ * la lista de firmas guardadas; al firmar es indistinto. */
+export type SignatureBase =
+  | {
+      kind: "image";
+      dataUrl: string;
+      aspectRatio: number;
+      origin: "drawn" | "upload";
+    }
+  | { kind: "none" };
+
+/** Capa de texto opcional. Se renderiza debajo de la imagen base (o sola
+ * si la base es "none"). Cualquier campo vacío se omite del render. La
+ * fecha — cuando `showDate` está activo — se inyecta en el momento de
+ * firmar, no se congela al crear la firma. */
+export interface SignatureTextLayer {
+  prefixFdo: boolean;
+  name: string;
+  dni: string;
+  role: string;
+  city: string;
+  freeText: string;
+  showDate: boolean;
+  align: "left" | "center" | "right";
+  fontSize: "small" | "medium" | "large";
+  /** Posición del bloque de texto respecto a la imagen base. Sólo
+   *  relevante cuando ambas capas existen. "below" reproduce el formato
+   *  típico tipo "scribble + Fdo. nombre"; "right" cubre cartas
+   *  administrativas; "above" e "left" son menos comunes pero útiles. */
+  position: "below" | "above" | "right" | "left";
+}
 
 export interface Signature {
   id: string;
   name: string;
-  source: SignatureSource;
-  aspectRatio: number;
+  base: SignatureBase;
+  text: SignatureTextLayer | null;
+  /** Pre-renderizada al guardar (sin fecha dinámica). Se usa para
+   * thumbnails en la lista y para la vista del viewer. El render real
+   * al firmar se vuelve a hacer con la fecha del momento si la firma
+   * tiene `text.showDate`. */
+  preview: { dataUrl: string; aspectRatio: number };
   createdAt: number;
 }
 

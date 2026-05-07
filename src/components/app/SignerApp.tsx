@@ -66,6 +66,12 @@ import {
   downloadBlob
 } from "./lib/pdfSigner";
 import {
+  AutofirmaError,
+  signWithAutofirma,
+  type AutofirmaErrorCode
+} from "./lib/autofirma";
+import { renderSignature } from "./lib/signatureRenderer";
+import {
   canRedo,
   canUndo,
   clearHistory,
@@ -82,6 +88,26 @@ import {
 } from "./lib/textAnchors";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+function autofirmaErrorKey(code: AutofirmaErrorCode): string {
+  switch (code) {
+    case "NOT_INSTALLED":
+      return "autofirma.error.notInstalled";
+    case "USER_CANCELLED":
+      return "autofirma.error.cancelled";
+    case "NO_CERT":
+      return "autofirma.error.noCert";
+    case "BAD_FORMAT":
+      return "autofirma.error.badFormat";
+    case "LOAD_FAILED":
+      return "autofirma.error.loadFailed";
+    case "TIMEOUT":
+      return "autofirma.error.timeout";
+    case "UNKNOWN":
+    default:
+      return "autofirma.error.unknown";
+  }
+}
 
 interface Props {
   locale: Locale;
@@ -110,6 +136,7 @@ type Action =
   | { type: "setPdfs"; pdfs: PdfDocEntry[] }
   | { type: "setSignatures"; signatures: Signature[] }
   | { type: "addSignature"; signature: Signature }
+  | { type: "updateSignature"; signature: Signature }
   | { type: "deleteSignature"; id: string }
   | { type: "renameSignature"; id: string; name: string }
   | { type: "setActiveSignature"; id: string | null }
@@ -251,6 +278,34 @@ function reducer(state: AppState, action: Action): AppState {
         activeSignatureId: action.signature.id
       };
     }
+    case "updateSignature": {
+      const old = state.signatures.find((s) => s.id === action.signature.id);
+      if (!old) return state;
+      const signatures = state.signatures.map((s) =>
+        s.id === action.signature.id ? action.signature : s
+      );
+      // If the visual aspect ratio changed, recompute height on every PDF
+      // config that references this signature so the placement isn't
+      // visibly stretched after the swap. Width stays put — the user
+      // chose it deliberately.
+      const arChanged =
+        Math.abs(old.preview.aspectRatio - action.signature.preview.aspectRatio) >
+        0.001;
+      const pdfs = arChanged
+        ? state.pdfs.map((p) =>
+            p.config.signatureId === action.signature.id
+              ? {
+                  ...p,
+                  config: {
+                    ...p.config,
+                    height: p.config.width * action.signature.preview.aspectRatio
+                  }
+                }
+              : p
+          )
+        : state.pdfs;
+      return { ...state, signatures, pdfs };
+    }
     case "deleteSignature": {
       const signatures = state.signatures.filter((s) => s.id !== action.id);
       const activeSignatureId =
@@ -342,6 +397,12 @@ export default function SignerApp({ locale }: Props) {
     total: number;
     label: string;
   } | null>(null);
+  // Estado independiente del flujo "Sólo sello visual" porque Autofirma
+  // no se puede cancelar a mitad (la app nativa controla el diálogo de
+  // certificado / PIN). Sin barra de progreso: Autofirma corre fuera del
+  // navegador y el tiempo total depende del usuario (selección de cert,
+  // PIN, etc.) — sólo mostramos un estado "esperando".
+  const [autofirmaStage, setAutofirmaStage] = useState<"signing" | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [viewportTooSmall, setViewportTooSmall] = useState(false);
   const [globalDragOver, setGlobalDragOver] = useState(false);
@@ -458,7 +519,7 @@ export default function SignerApp({ locale }: Props) {
       (s) => s.id === state.activeSignatureId
     );
     if (!newSig) return;
-    const newHeight = activePdf.config.width * newSig.aspectRatio;
+    const newHeight = activePdf.config.width * newSig.preview.aspectRatio;
     dispatch({
       type: "patchConfig",
       pdfId: activePdf.id,
@@ -508,9 +569,18 @@ export default function SignerApp({ locale }: Props) {
     return () => window.removeEventListener("resize", check);
   }, []);
 
+  // Cuando lanzamos el protocolo `afirma://` el navegador reporta el
+  // cambio de location como "navegación saliente", lo que dispara el
+  // `beforeunload`. Esta ref deja que el handler ignore el aviso durante
+  // el ciclo de Autofirma (set en `handleAutofirmaSign`, reset en
+  // `finally`). Es seguro: la pestaña no se cierra realmente, sólo el
+  // browser pide a Autofirma que despierte.
+  const launchingProtocolRef = useRef(false);
+
   // ----- beforeunload guard when PDFs are loaded -----
   useEffect(() => {
     function onBefore(e: BeforeUnloadEvent) {
+      if (launchingProtocolRef.current) return;
       if (state.pdfs.length === 0) return;
       e.preventDefault();
       // Some Chromium versions still need returnValue to display the
@@ -603,7 +673,7 @@ export default function SignerApp({ locale }: Props) {
             meta.firstPageWidth,
             meta.firstPageHeight,
             sigForDefault?.id ?? null,
-            sigForDefault?.aspectRatio ?? 0.4
+            sigForDefault?.preview.aspectRatio ?? 0.4
           );
           entry = {
             id,
@@ -1023,6 +1093,94 @@ export default function SignerApp({ locale }: Props) {
     }
   }, [activeSignature, state.pdfs, state.signatures, pushToast, locale]);
 
+  // ----- Sign with Autofirma (PAdES, single active PDF) -----
+  // Producimos una firma PAdES con apariencia VISIBLE en la posición que
+  // el usuario configuró (la misma que el sello visual). Autofirma recibe
+  // el PDF original + rectángulo + imagen de rúbrica (la firma renderizada
+  // con su texto y fecha del día), y a la vuelta tenemos un PDF
+  // legalmente firmado donde la rúbrica sale exactamente donde el usuario
+  // colocó la firma. Sin doble estampado: la imagen visible la pinta
+  // Autofirma como parte de la firma criptográfica.
+  const autofirmaRef = useRef(false);
+  const handleAutofirmaSign = useCallback(async () => {
+    if (autofirmaRef.current) return;
+    if (!activePdf) {
+      pushToast("error", t(locale, "autofirma.error.noPdf"));
+      return;
+    }
+    if (activePdf.encrypted) {
+      pushToast("error", t(locale, "autofirma.error.encrypted"));
+      return;
+    }
+    if (!activeSignature) {
+      pushToast("error", t(locale, "sign.noSignatureSelected"));
+      return;
+    }
+    if (!activePdf.config.configured) {
+      pushToast("error", t(locale, "sign.nothingConfigured"));
+      return;
+    }
+    const pages = pagesForRule(activePdf.config.pageRule, activePdf.pageCount);
+    if (pages.length === 0) {
+      pushToast("error", t(locale, "sign.nothingConfigured"));
+      return;
+    }
+    autofirmaRef.current = true;
+    launchingProtocolRef.current = true;
+    setAutofirmaStage("signing");
+    try {
+      const sigForThisPdf =
+        state.signatures.find((s) => s.id === activePdf.config.signatureId) ??
+        activeSignature;
+      // Render con la fecha del día — si la firma tiene `showDate`, sale
+      // la fecha actual, no la del día en que se creó la firma guardada.
+      const rendered = await renderSignature(sigForThisPdf, {
+        signDate: new Date(),
+        locale,
+        targetWidth: 600
+      });
+
+      const cfg = activePdf.config;
+      const halfW = cfg.width / 2;
+      const halfH = cfg.height / 2;
+      const placement = {
+        // Lista explícita de páginas — Autofirma acepta esto en su param
+        // `signaturePages` (CSV de números o "last", según docs @firma).
+        pages: pages.join(","),
+        rect: {
+          lowerLeftX: cfg.x - halfW,
+          lowerLeftY: cfg.y - halfH,
+          upperRightX: cfg.x + halfW,
+          upperRightY: cfg.y + halfH
+        },
+        rubricImage: rendered.dataUrl
+      };
+
+      const pdfBytes = new Uint8Array(activePdf.arrayBuffer);
+      const signed = await signWithAutofirma(pdfBytes, {
+        locale,
+        placement
+      });
+
+      downloadBlob(signed, suggestSignedFileName(activePdf.fileName));
+      pushToast("success", t(locale, "autofirma.success"));
+    } catch (err) {
+      if (err instanceof AutofirmaError) {
+        const key = autofirmaErrorKey(err.code);
+        pushToast(
+          err.code === "USER_CANCELLED" ? "info" : "error",
+          t(locale, key)
+        );
+      } else {
+        pushToast("error", t(locale, "autofirma.error.unknown"));
+      }
+    } finally {
+      setAutofirmaStage(null);
+      autofirmaRef.current = false;
+      launchingProtocolRef.current = false;
+    }
+  }, [activePdf, activeSignature, state.signatures, locale, pushToast]);
+
   // ----- Keyboard shortcuts (only when focus is not in input/textarea) -----
   useEffect(() => {
     function isTypingTarget(el: EventTarget | null): boolean {
@@ -1267,6 +1425,18 @@ export default function SignerApp({ locale }: Props) {
   // canSign also gates while a signing batch is running so the topbar
   // button blocks repeat presses.
   const canSign = !!activeSignature && signableCount > 0 && !signProgress;
+  // Autofirma firma sólo el PDF activo: no requiere haber configurado el
+  // sello visual (la firma criptográfica vale por sí sola en eIDAS),
+  // sólo que el PDF esté abierto y no esté protegido por contraseña.
+  // Mismo gating que el flujo visual: sin firma activa o sin PDF
+  // configurado no hay nada que mandar a Autofirma como rúbrica.
+  const canAutofirma =
+    !!activePdf &&
+    !activePdf.encrypted &&
+    !!activeSignature &&
+    signableCount > 0 &&
+    !signProgress &&
+    autofirmaStage === null;
   const canUndoNow = !!activePdf && canUndo(activePdf.id);
   const canRedoNow = !!activePdf && canRedo(activePdf.id);
 
@@ -1314,6 +1484,26 @@ export default function SignerApp({ locale }: Props) {
           : "Configure at least one PDF (place the signature on the page).";
     }
   }
+  let autofirmaReason: string | undefined;
+  if (!canAutofirma) {
+    if (autofirmaStage !== null || signProgress) {
+      autofirmaReason = undefined;
+    } else if (!activePdf) {
+      autofirmaReason = t(locale, "autofirma.disabled.noPdf");
+    } else if (activePdf.encrypted) {
+      autofirmaReason = t(locale, "autofirma.disabled.encrypted");
+    } else if (!activeSignature) {
+      autofirmaReason =
+        locale === "es"
+          ? "Selecciona o crea una firma primero."
+          : "Pick or create a signature first.";
+    } else {
+      autofirmaReason =
+        locale === "es"
+          ? "Configura el PDF (mueve la firma sobre la página)."
+          : "Configure the PDF (place the signature on the page).";
+    }
+  }
 
   if (viewportTooSmall) {
     return (
@@ -1334,6 +1524,7 @@ export default function SignerApp({ locale }: Props) {
         activeSignatureId={state.activeSignatureId}
         canApplyAll={canApplyAll}
         canSign={canSign}
+        canAutofirma={canAutofirma}
         pdfsCount={state.pdfs.length}
         signableCount={signableCount}
         leftCollapsed={leftCollapsed}
@@ -1347,6 +1538,7 @@ export default function SignerApp({ locale }: Props) {
         onOpenHelp={() => setHelpOpen(true)}
         applyAllReason={applyAllReason}
         signReason={signReason}
+        autofirmaReason={autofirmaReason}
         onSelectSignature={(id) => dispatch({ type: "setActiveSignature", id })}
         onCreateNew={() => {
           setManagerInitialTab("create");
@@ -1358,6 +1550,7 @@ export default function SignerApp({ locale }: Props) {
         }}
         onApplyAll={() => setConfirmApplyAll(true)}
         onSignDownload={handleSignDownload}
+        onAutofirmaSign={handleAutofirmaSign}
       />
       <div
         className={[
@@ -1454,6 +1647,11 @@ export default function SignerApp({ locale }: Props) {
           pushToast("success", t(locale, "toast.signatureSaved"));
           setManagerOpen(false);
         }}
+        onUpdate={(sig) => {
+          dispatch({ type: "updateSignature", signature: sig });
+          pushToast("success", t(locale, "toast.signatureUpdated"));
+          setManagerOpen(false);
+        }}
         onDelete={(id) => {
           const orphaned = state.pdfs.filter(
             (p) => p.config.signatureId === id
@@ -1514,6 +1712,19 @@ export default function SignerApp({ locale }: Props) {
             >
               {t(locale, "sign.cancel")}
             </button>
+          </div>
+        </div>
+      )}
+
+      {autofirmaStage !== null && (
+        <div className={styles.progressOverlay} role="status" aria-live="polite">
+          <div className={styles.progressBox}>
+            <p className={styles.progressLabel}>
+              {t(locale, "autofirma.progress.signing")}
+            </p>
+            <p className={styles.progressHint}>
+              {t(locale, "autofirma.progress.hint")}
+            </p>
           </div>
         </div>
       )}

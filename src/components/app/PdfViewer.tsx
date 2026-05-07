@@ -755,7 +755,7 @@ export default function PdfViewer(props: Props) {
       kind: "resize",
       anchorPdf: { x: cx + tlOffsetWorld.x, y: cy + tlOffsetWorld.y },
       rotationDeg: rot,
-      aspectRatio: signature.aspectRatio
+      aspectRatio: signature.preview.aspectRatio
     };
     dragRef.current = next;
     setDrag(next);
@@ -801,7 +801,7 @@ export default function PdfViewer(props: Props) {
     e.preventDefault();
     e.stopPropagation();
     const minW = 20;
-    const aspect = signature.aspectRatio;
+    const aspect = signature.preview.aspectRatio;
     const maxW = Math.max(
       minW,
       Math.min(viewTransform.pageWidth, viewTransform.pageHeight / aspect)
@@ -1332,7 +1332,7 @@ export default function PdfViewer(props: Props) {
                         aria-hidden="true"
                       >
                         <img
-                          src={signature.source.dataUrl}
+                          src={signature.preview.dataUrl}
                           alt=""
                           className={styles.anchorPreviewImg}
                           draggable={false}
@@ -1397,7 +1397,7 @@ export default function PdfViewer(props: Props) {
                 onPointerCancel={onSignaturePointerUp}
               >
                 <img
-                  src={signature.source.dataUrl}
+                  src={signature.preview.dataUrl}
                   alt=""
                   className={styles.signatureImg}
                   draggable={false}

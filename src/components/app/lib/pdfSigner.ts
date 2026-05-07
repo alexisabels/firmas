@@ -1,9 +1,11 @@
 import type { PDFDocument as PdfLibDocument } from "pdf-lib";
 import type {
+  Locale,
   PdfDocEntry,
   Signature
 } from "./types";
 import { pagesForRule } from "./pageRanges";
+import { renderSignature } from "./signatureRenderer";
 import {
   findAnchorsOnPage,
   getRelatedKeywords,
@@ -58,7 +60,8 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
  */
 export async function signPdf(
   entry: PdfDocEntry,
-  signature: Signature
+  signature: Signature,
+  opts: { locale?: Locale; signDate?: Date } = {}
 ): Promise<SignResult> {
   if (entry.encrypted) {
     return { ok: false, pdfId: entry.id, fileName: entry.fileName, reason: "encrypted" };
@@ -79,7 +82,15 @@ export async function signPdf(
     }
     return { ok: false, pdfId: entry.id, fileName: entry.fileName, reason: "corrupt" };
   }
-  const png = await pdfDoc.embedPng(dataUrlToBytes(signature.source.dataUrl));
+  // Re-render la firma para que la fecha del día (si la firma la incluye)
+  // sea siempre la del momento de firmar, no la del momento en que se creó.
+  // Para firmas de sólo imagen sin texto el render es prácticamente
+  // pasar el dataUrl con el mismo aspect ratio.
+  const rendered = await renderSignature(signature, {
+    signDate: opts.signDate,
+    locale: opts.locale ?? "es"
+  });
+  const png = await pdfDoc.embedPng(dataUrlToBytes(rendered.dataUrl));
   const pages = pdfDoc.getPages();
   const targets = pagesForRule(entry.config.pageRule, pages.length);
 
