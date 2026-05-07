@@ -78,8 +78,7 @@ import { pagesForRule, ruleIncludesPage } from "./lib/pageRanges";
 import { clamp } from "./lib/geometry";
 import {
   findAnchorsOnPage,
-  getRelatedKeywords,
-  placeAtAnchor
+  getRelatedKeywords
 } from "./lib/textAnchors";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -797,10 +796,12 @@ export default function SignerApp({ locale }: Props) {
 
   // ----- Custom keywords: on add or placement change we activate per-page
   // anchoring on the active PDF — the signer and the viewer will then re-
-  // resolve the keyword on each signed page so multipage docs with the
-  // signature label in different positions land in the right spot. We also
-  // seed (x, y) with the first match as a fallback for pages the keyword
-  // can't be found on.
+  // resolve the keyword on each signed page. We deliberately do NOT touch
+  // cfg.x/cfg.y here: those represent the user's manual default, used as
+  // the fallback position on pages where the anchor isn't found. Letting
+  // the activation overwrite them with the first matched anchor's coords
+  // turned them into a per-page-specific position that was nonsensical on
+  // pages of different size/orientation.
   const handleCustomKeywordsChange = useCallback(
     async (next: CustomKeyword[]) => {
       const added = next.find(
@@ -859,19 +860,14 @@ export default function SignerApp({ locale }: Props) {
           continue;
         }
         if (found.length === 0) continue;
-        const a = found[0];
-        const { x, y } = placeAtAnchor(
-          a,
-          cfg.width,
-          cfg.height,
-          trigger.placement
-        );
+        // Activate the anchor without touching cfg.x/y — the user's
+        // manual default stays as the fallback for pages where the
+        // text doesn't appear. Just hop the viewer to the first page
+        // that has a match so the user sees the placement immediately.
         dispatch({
           type: "patchConfig",
           pdfId: activePdf.id,
           patch: {
-            x,
-            y,
             anchor: { text: trigger.text, placement: trigger.placement }
           },
           markConfigured: true

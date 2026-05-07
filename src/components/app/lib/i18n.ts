@@ -157,8 +157,8 @@ const es: Dict = {
   "viewer.statusManual": "Manual",
   "viewer.statusReanchor": "Volver a anclar",
   "viewer.notFoundIntro": "No se encontró",
-  "viewer.notFoundOnPage": "en esta página · esta página no se firmará",
-  "viewer.notFoundAddManual": "Añadir firma manual aquí",
+  "viewer.notFoundOnPage": "en esta página · se firmará en la posición de respaldo (puedes arrastrar para ajustar)",
+  "viewer.notFoundSkip": "Saltar esta página",
   "toast.alreadySigned":
     "{file} ya tenía firma digital. Al volver a guardar perderá validez.",
   "viewer.alreadySigned":
@@ -333,8 +333,8 @@ const en: Dict = {
   "viewer.statusManual": "Manual",
   "viewer.statusReanchor": "Re-anchor",
   "viewer.notFoundIntro": "Couldn't find",
-  "viewer.notFoundOnPage": "on this page · won't be signed",
-  "viewer.notFoundAddManual": "Add a manual signature",
+  "viewer.notFoundOnPage": "on this page · falling back to your default position (drag to adjust)",
+  "viewer.notFoundSkip": "Skip this page",
   "toast.alreadySigned":
     "{file} already had a digital signature. Saving again will invalidate it.",
   "viewer.alreadySigned":

@@ -113,10 +113,13 @@ export async function signPdf(
     const R = (Math.round(rawAngle / 90) * 90) % 360;
 
     // Resolution priority (matches PdfViewer.effectivePos):
-    //   1. pageOverrides[p].manual → pinned coords.
-    //   2. cfg.anchor + text found on page → resolved coords.
-    //   3. cfg.anchor + text NOT found → SKIP this page silently (matches
-    //      DocuSign anchorIgnoreIfNotPresent / Adobe Sign behaviour).
+    //   1. pageOverrides[p].manual → pinned coords for this page only.
+    //   2. cfg.anchor + text found on page → resolved coords from the text.
+    //   3. cfg.anchor + text NOT found → fall back to (cfg.x, cfg.y), the
+    //      position the user set manually before activating the anchor.
+    //      That keeps multi-PDF batch flows complete: if the anchor exists
+    //      on some pages and not others, all pages still get a signature
+    //      and only the located ones get the smart placement.
     //   4. cfg.anchor === null → use (cfg.x, cfg.y) with /Rotate transform.
     let cx: number;
     let cy: number;
@@ -150,57 +153,62 @@ export async function signPdf(
           cx = cxVisual;
           cy = cyVisual;
       }
-    } else if (anchor) {
-      // Per-page anchor resolution. pdf.js anchor coords are intrinsic
-      // (PDF user space), so we use them directly without the visual→
-      // intrinsic transform.
-      let resolved: { x: number; y: number } | null = null;
-      try {
-        // Search for the anchor text PLUS any system-keyword variants in
-        // the same family, so "Fdo." on page 1 still resolves to "Fdo:"
-        // on page 2.
-        const variants = getRelatedKeywords(anchor.text);
-        const found = await findAnchorsOnPage(
-          entry.id,
-          entry.arrayBuffer,
-          pageNumber,
-          variants,
-          variants.length
-        );
-        resolved = resolveAnchorPosition(
-          found,
-          anchor.text,
-          w,
-          h,
-          anchor.placement,
-          { width: Wi, height: Hi }
-        );
-      } catch {
-        resolved = null;
-      }
-      if (!resolved) continue; // Skip silencioso — anchor was not found here.
-      cx = resolved.x;
-      cy = resolved.y;
     } else {
-      // No anchor: fall back to (cfg.x, cfg.y) with /Rotate transform.
-      const cxVisual = fallbackCx;
-      const cyVisual = fallbackCy;
-      switch (R) {
-        case 90:
-          cx = Wi - cyVisual;
-          cy = cxVisual;
-          break;
-        case 180:
-          cx = Wi - cxVisual;
-          cy = Hi - cyVisual;
-          break;
-        case 270:
-          cx = cyVisual;
-          cy = Hi - cxVisual;
-          break;
-        default:
-          cx = cxVisual;
-          cy = cyVisual;
+      // Try anchor first when one is configured; otherwise (and on miss)
+      // fall back to the user-chosen (cfg.x, cfg.y) with /Rotate transform
+      // so every targeted page gets a signature in batch flows.
+      let resolved: { x: number; y: number } | null = null;
+      if (anchor) {
+        try {
+          // Search for the anchor text PLUS any system-keyword variants in
+          // the same family, so "Fdo." on page 1 still resolves to "Fdo:"
+          // on page 2.
+          const variants = getRelatedKeywords(anchor.text);
+          const found = await findAnchorsOnPage(
+            entry.id,
+            entry.arrayBuffer,
+            pageNumber,
+            variants,
+            variants.length
+          );
+          resolved = resolveAnchorPosition(
+            found,
+            anchor.text,
+            w,
+            h,
+            anchor.placement,
+            { width: Wi, height: Hi }
+          );
+        } catch {
+          resolved = null;
+        }
+      }
+      if (resolved) {
+        // pdf.js anchor coords are intrinsic; use directly.
+        cx = resolved.x;
+        cy = resolved.y;
+      } else {
+        // Anchor not found (or no anchor configured): fall back to the
+        // visually-chosen (cfg.x, cfg.y) with /Rotate transform.
+        const cxVisual = fallbackCx;
+        const cyVisual = fallbackCy;
+        switch (R) {
+          case 90:
+            cx = Wi - cyVisual;
+            cy = cxVisual;
+            break;
+          case 180:
+            cx = Wi - cxVisual;
+            cy = Hi - cyVisual;
+            break;
+          case 270:
+            cx = cyVisual;
+            cy = Hi - cxVisual;
+            break;
+          default:
+            cx = cxVisual;
+            cy = cyVisual;
+        }
       }
     }
 
