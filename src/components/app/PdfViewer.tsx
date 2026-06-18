@@ -90,10 +90,11 @@ export type EffectiveState =
 interface PageGeom {
   pageWidth: number;
   pageHeight: number;
-  /** Scale at which the visible canvas was actually painted. Drives
-   * viewTransform so overlays (signature, anchor highlights) stay glued
-   * to the canvas regardless of what the zoom library is showing right
-   * now via CSS transform. */
+  /** Ratio between the canvas CSS box and the page's intrinsic points.
+   * The canvas CSS box is the page at 100% (independent of zoom — see
+   * pdfRenderer), so this is ~1; the zoom itself is the pan/zoom library's
+   * CSS transform, which wraps both the canvas AND our overlays, keeping
+   * them glued together at any zoom. */
   renderedScale: number;
 }
 
@@ -409,10 +410,12 @@ export default function PdfViewer(props: Props) {
     };
   }, [pdf?.id, pdf?.encrypted, pdf?.arrayBuffer, page, renderScale]);
 
-  // viewTransform.scale = the canvas's actual rendered scale, NOT the
-  // library's current scale: the lib applies an extra CSS transform on
-  // top, but our overlays sit inside that same transform, so they need
-  // coords relative to the canvas-as-rendered.
+  // viewTransform.scale = canvas CSS box ÷ page points (~1), NOT the
+  // library's current zoom: the canvas CSS box is fixed at the 100% page
+  // size and the lib applies the zoom as a CSS transform on top. Our
+  // overlays live inside that same transform, so positioning them in this
+  // ~1 space keeps them glued to the canvas at every zoom level. (If the
+  // canvas CSS box scaled with zoom too, the page would render at zoom².)
   const viewTransform: ViewTransform | null = useMemo(() => {
     if (!pdf || !pageGeom) return null;
     return {

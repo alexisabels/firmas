@@ -362,8 +362,15 @@ export async function renderPdfPage(
   const viewport = page.getViewport({ scale: scale * dpr });
   const w = Math.round(viewport.width);
   const h = Math.round(viewport.height);
-  const cssWidth = Math.round(w / dpr);
-  const cssHeight = Math.round(h / dpr);
+  // CSS box = the page at 100% (scale 1), INDEPENDENT of `scale`. The viewer's
+  // pan/zoom library applies the zoom via a CSS `transform: scale()` on the
+  // wrapping element; if the canvas CSS box also grew with `scale`, the two
+  // would multiply and the page would be drawn at scale² — it overflows the
+  // viewer as you zoom in. `scale` (× dpr) only drives the backing store so
+  // the bitmap stays crisp. See PdfViewer's viewTransform comment.
+  const baseViewport = page.getViewport({ scale: 1 });
+  const cssWidth = Math.round(baseViewport.width);
+  const cssHeight = Math.round(baseViewport.height);
 
   // Fast path: serve cached bitmap if available for this scale bucket.
   const cacheKey = pdfId
@@ -491,6 +498,11 @@ export function prefetchAdjacentPages(
         const viewport = page.getViewport({ scale: scale * dpr });
         const w = Math.round(viewport.width);
         const h = Math.round(viewport.height);
+        // CSS box stays at the scale-1 page size (see renderPdfPage): the zoom
+        // is the viewer library's CSS transform; `scale` only sharpens the
+        // backing store. Keeping these in lockstep with renderPdfPage avoids
+        // a size jump when a prefetched bitmap is later blitted.
+        const baseViewport = page.getViewport({ scale: 1 });
         const off = document.createElement("canvas");
         off.width = w;
         off.height = h;
@@ -509,8 +521,8 @@ export function prefetchAdjacentPages(
             bitmap,
             width: w,
             height: h,
-            cssWidth: Math.round(w / dpr),
-            cssHeight: Math.round(h / dpr)
+            cssWidth: Math.round(baseViewport.width),
+            cssHeight: Math.round(baseViewport.height)
           });
         } catch {
           /* */
