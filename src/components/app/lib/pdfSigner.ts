@@ -1,6 +1,8 @@
 import type { PDFDocument as PdfLibDocument } from "pdf-lib";
 import type {
   Locale,
+  PageOverride,
+  PdfConfig,
   PdfDocEntry,
   Signature
 } from "./types";
@@ -43,6 +45,97 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+export interface IntrinsicPlacement {
+  /** Signature center in INTRINSIC PDF points: origin at the UNROTATED page's
+   * bottom-left. This is the coordinate space both pdf-lib's drawImage and
+   * Autofirma's signaturePositionOnPage* expect. */
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  /** Visual rotation in user terms (clockwise-positive on screen). */
+  angleVisual: number;
+}
+
+/** Snap an arbitrary /Rotate to the nearest 0/90/180/270 — readers (Acrobat,
+ * pdf.js) round non-canonical values, so we match them. */
+export function normalizeRotate(angle: number): 0 | 90 | 180 | 270 {
+  const a = ((angle % 360) + 360) % 360;
+  return ((Math.round(a / 90) * 90) % 360) as 0 | 90 | 180 | 270;
+}
+
+/**
+ * Resolve where the signature lands on ONE page, in intrinsic PDF coords.
+ *
+ * Priority — identical to the on-screen editor (PdfViewer's `effective`):
+ *   1. override.skip   → null (don't sign this page).
+ *   2. override.manual → pinned visual coords (mapped to intrinsic via /Rotate).
+ *   3. anchor hit      → anchor-resolved center (pdf.js coords are intrinsic).
+ *   4. fallback        → cfg.x/cfg.y visual coords (mapped via /Rotate).
+ *
+ * Centralised so the pdf-lib stamper and the Autofirma rubric placement can't
+ * drift apart: Autofirma previously ignored /Rotate, anchors and per-page
+ * overrides, so its visible signature landed in the wrong spot on rotated
+ * (e.g. landscape) pages.
+ */
+export function resolvePagePlacement(opts: {
+  /** Page width/height of the UNROTATED page (pdf-lib getWidth/Height, or
+   * pdf.js getViewport({ rotation: 0 })). */
+  intrinsicWidth: number;
+  intrinsicHeight: number;
+  /** Raw page /Rotate; normalized internally. */
+  rotation: number;
+  cfg: Pick<PdfConfig, "x" | "y" | "width" | "height" | "rotation">;
+  override?: PageOverride | null;
+  /** Anchor-resolved center, already in intrinsic coords, or null. */
+  anchorIntrinsic?: { x: number; y: number } | null;
+}): IntrinsicPlacement | null {
+  const Wi = opts.intrinsicWidth;
+  const Hi = opts.intrinsicHeight;
+  const R = normalizeRotate(opts.rotation);
+  const override = opts.override ?? null;
+  if (override?.kind === "skip") return null;
+
+  let w = opts.cfg.width;
+  let h = opts.cfg.height;
+  let angleVisual = opts.cfg.rotation;
+
+  // Visual (editor) coords → intrinsic (unrotated page) coords.
+  const toIntrinsic = (xv: number, yv: number): { cx: number; cy: number } => {
+    switch (R) {
+      case 90:
+        return { cx: Wi - yv, cy: xv };
+      case 180:
+        return { cx: Wi - xv, cy: Hi - yv };
+      case 270:
+        return { cx: yv, cy: Hi - xv };
+      default:
+        return { cx: xv, cy: yv };
+    }
+  };
+
+  if (override?.kind === "manual") {
+    if (override.width != null) w = override.width;
+    if (override.height != null) h = override.height;
+    if (override.rotation != null) angleVisual = override.rotation;
+    const { cx, cy } = toIntrinsic(override.x, override.y);
+    return { cx, cy, w, h, angleVisual };
+  }
+
+  if (opts.anchorIntrinsic) {
+    return {
+      cx: opts.anchorIntrinsic.x,
+      cy: opts.anchorIntrinsic.y,
+      w,
+      h,
+      angleVisual
+    };
+  }
+
+  const { cx, cy } = toIntrinsic(opts.cfg.x, opts.cfg.y);
+  return { cx, cy, w, h, angleVisual };
 }
 
 /**
@@ -107,121 +200,61 @@ export async function signPdf(
     const page = pages[pageNumber - 1];
     if (!page) continue;
     // Per-page exceptions take absolute priority. "skip" → don't draw
-    // anything on this page. "manual" → use the override's pinned coords
-    // (and optionally its own size/rotation if the user resized/rotated
-    // on that page).
+    // anything on this page; resolvePagePlacement returns null for it.
     const override = overrides[pageNumber];
     if (override?.kind === "skip") continue;
 
-    // Page intrinsic dims and clockwise-displayed rotation R. The PDF spec
-    // technically allows any /Rotate value but readers (Acrobat, pdf.js)
-    // round to the nearest 90 — snap to the same so non-canonical files
-    // still render their signatures correctly instead of falling to the
-    // identity-orientation default below.
+    // Intrinsic (unrotated) dims and raw /Rotate for this page.
     const Wi = page.getWidth();
     const Hi = page.getHeight();
-    const rawAngle = ((page.getRotation().angle % 360) + 360) % 360;
-    const R = (Math.round(rawAngle / 90) * 90) % 360;
+    const rawAngle = page.getRotation().angle;
 
-    // Resolution priority (matches PdfViewer.effectivePos):
-    //   1. pageOverrides[p].manual → pinned coords for this page only.
-    //   2. cfg.anchor + text found on page → resolved coords from the text.
-    //   3. cfg.anchor + text NOT found → fall back to (cfg.x, cfg.y), the
-    //      position the user set manually before activating the anchor.
-    //      That keeps multi-PDF batch flows complete: if the anchor exists
-    //      on some pages and not others, all pages still get a signature
-    //      and only the located ones get the smart placement.
-    //   4. cfg.anchor === null → use (cfg.x, cfg.y) with /Rotate transform.
-    let cx: number;
-    let cy: number;
-    let w = baseW;
-    let h = baseH;
-    let angleVisual = baseAngleVisual;
-
-    if (override?.kind === "manual") {
-      // Manual overrides are stored in visual coordinates (same space as
-      // cfg.x/y), so we apply the same /Rotate transform as the no-anchor
-      // fallback path below.
-      const cxVisual = override.x;
-      const cyVisual = override.y;
-      if (override.width != null) w = override.width;
-      if (override.height != null) h = override.height;
-      if (override.rotation != null) angleVisual = override.rotation;
-      switch (R) {
-        case 90:
-          cx = Wi - cyVisual;
-          cy = cxVisual;
-          break;
-        case 180:
-          cx = Wi - cxVisual;
-          cy = Hi - cyVisual;
-          break;
-        case 270:
-          cx = cyVisual;
-          cy = Hi - cxVisual;
-          break;
-        default:
-          cx = cxVisual;
-          cy = cyVisual;
-      }
-    } else {
-      // Try anchor first when one is configured; otherwise (and on miss)
-      // fall back to the user-chosen (cfg.x, cfg.y) with /Rotate transform
-      // so every targeted page gets a signature in batch flows.
-      let resolved: { x: number; y: number } | null = null;
-      if (anchor) {
-        try {
-          // Search for the anchor text PLUS any system-keyword variants in
-          // the same family, so "Fdo." on page 1 still resolves to "Fdo:"
-          // on page 2.
-          const variants = getRelatedKeywords(anchor.text);
-          const found = await findAnchorsOnPage(
-            entry.id,
-            entry.arrayBuffer,
-            pageNumber,
-            variants,
-            variants.length
-          );
-          resolved = resolveAnchorPosition(
-            found,
-            anchor.text,
-            w,
-            h,
-            anchor.placement,
-            { width: Wi, height: Hi }
-          );
-        } catch {
-          resolved = null;
-        }
-      }
-      if (resolved) {
-        // pdf.js anchor coords are intrinsic; use directly.
-        cx = resolved.x;
-        cy = resolved.y;
-      } else {
-        // Anchor not found (or no anchor configured): fall back to the
-        // visually-chosen (cfg.x, cfg.y) with /Rotate transform.
-        const cxVisual = fallbackCx;
-        const cyVisual = fallbackCy;
-        switch (R) {
-          case 90:
-            cx = Wi - cyVisual;
-            cy = cxVisual;
-            break;
-          case 180:
-            cx = Wi - cxVisual;
-            cy = Hi - cyVisual;
-            break;
-          case 270:
-            cx = cyVisual;
-            cy = Hi - cxVisual;
-            break;
-          default:
-            cx = cxVisual;
-            cy = cyVisual;
-        }
+    // Anchor lookup (intrinsic coords) when an anchor is configured and no
+    // manual override governs this page. A miss returns null and the helper
+    // falls back to (cfg.x, cfg.y), so batch flows still sign every page.
+    let anchorIntrinsic: { x: number; y: number } | null = null;
+    if (anchor && override?.kind !== "manual") {
+      try {
+        // Search the anchor text PLUS its system-keyword family, so "Fdo."
+        // on page 1 still resolves to "Fdo:" on page 2.
+        const variants = getRelatedKeywords(anchor.text);
+        const found = await findAnchorsOnPage(
+          entry.id,
+          entry.arrayBuffer,
+          pageNumber,
+          variants,
+          variants.length
+        );
+        anchorIntrinsic = resolveAnchorPosition(
+          found,
+          anchor.text,
+          baseW,
+          baseH,
+          anchor.placement,
+          { width: Wi, height: Hi }
+        );
+      } catch {
+        anchorIntrinsic = null;
       }
     }
+
+    const placed = resolvePagePlacement({
+      intrinsicWidth: Wi,
+      intrinsicHeight: Hi,
+      rotation: rawAngle,
+      cfg: {
+        x: fallbackCx,
+        y: fallbackCy,
+        width: baseW,
+        height: baseH,
+        rotation: baseAngleVisual
+      },
+      override,
+      anchorIntrinsic
+    });
+    if (!placed) continue;
+    const { cx, cy, w, h, angleVisual } = placed;
+    const R = normalizeRotate(rawAngle);
 
     // pdf-lib's `rotate` is CCW math degrees. To produce a visual CW rotation
     // of `angleVisual` on a page already displayed at /Rotate R, we need:
