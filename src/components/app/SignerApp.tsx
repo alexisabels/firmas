@@ -57,9 +57,12 @@ import {
   CorruptPdfError,
   disposeAllPdfDocuments,
   disposePdfDocument,
+  getPdfDocument,
   probePdf
 } from "./lib/pdfRenderer";
 import {
+  normalizeRotate,
+  resolvePagePlacement,
   signPdf,
   suggestSignedFileName,
   todayStamp,
@@ -68,8 +71,14 @@ import {
 import {
   AutofirmaError,
   signWithAutofirma,
-  type AutofirmaErrorCode
+  type AutofirmaErrorCode,
+  type PlacementOptions
 } from "./lib/autofirma";
+import {
+  findAnchorsOnPage,
+  getRelatedKeywords,
+  resolveAnchorPosition
+} from "./lib/textAnchors";
 import { renderSignature } from "./lib/signatureRenderer";
 import {
   canRedo,
@@ -82,10 +91,6 @@ import {
 } from "./lib/history";
 import { pagesForRule, ruleIncludesPage } from "./lib/pageRanges";
 import { clamp } from "./lib/geometry";
-import {
-  findAnchorsOnPage,
-  getRelatedKeywords
-} from "./lib/textAnchors";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
@@ -1141,18 +1146,98 @@ export default function SignerApp({ locale }: Props) {
       });
 
       const cfg = activePdf.config;
-      const halfW = cfg.width / 2;
-      const halfH = cfg.height / 2;
-      const placement = {
-        // Lista explícita de páginas — Autofirma acepta esto en su param
-        // `signaturePages` (CSV de números o "last", según docs @firma).
-        pages: pages.join(","),
-        rect: {
-          lowerLeftX: cfg.x - halfW,
-          lowerLeftY: cfg.y - halfH,
-          upperRightX: cfg.x + halfW,
-          upperRightY: cfg.y + halfH
-        },
+
+      // Resolvemos el rectángulo de la rúbrica en coordenadas INTRÍNSECAS
+      // (origen abajo-izda de la página SIN rotar) — el mismo sistema que usa
+      // el sellado con imagen (pdf-lib) y el param `signaturePositionOnPage*`
+      // de Autofirma. Así la firma visible de Autofirma cae exactamente donde
+      // la colocó el editor (y el PDF descargado con imagen), incluyendo
+      // páginas rotadas/horizontales, anclajes y overrides por página — todo
+      // lo que la versión anterior ignoraba (de ahí "se colocó en otro sitio"
+      // en un PDF horizontal con /Rotate 90).
+      const doc = await getPdfDocument(activePdf.id, activePdf.arrayBuffer);
+      const overrides = cfg.pageOverrides ?? {};
+      const placedPages: number[] = [];
+      let rect: PlacementOptions["rect"] | null = null;
+      for (const pageNumber of pages) {
+        const pageProxy = await doc.getPage(pageNumber);
+        // Dims SIN rotar (rotation: 0 ignora el /Rotate) + el /Rotate crudo.
+        const base = pageProxy.getViewport({ scale: 1, rotation: 0 });
+        const Wi = base.width;
+        const Hi = base.height;
+        const rawAngle = (pageProxy as unknown as { rotate?: number }).rotate ?? 0;
+        const override = overrides[pageNumber] ?? null;
+
+        let anchorIntrinsic: { x: number; y: number } | null = null;
+        if (
+          cfg.anchor &&
+          override?.kind !== "manual" &&
+          override?.kind !== "skip"
+        ) {
+          try {
+            const variants = getRelatedKeywords(cfg.anchor.text);
+            const found = await findAnchorsOnPage(
+              activePdf.id,
+              activePdf.arrayBuffer,
+              pageNumber,
+              variants,
+              variants.length
+            );
+            anchorIntrinsic = resolveAnchorPosition(
+              found,
+              cfg.anchor.text,
+              cfg.width,
+              cfg.height,
+              cfg.anchor.placement,
+              { width: Wi, height: Hi }
+            );
+          } catch {
+            anchorIntrinsic = null;
+          }
+        }
+
+        const placed = resolvePagePlacement({
+          intrinsicWidth: Wi,
+          intrinsicHeight: Hi,
+          rotation: rawAngle,
+          cfg,
+          override,
+          anchorIntrinsic
+        });
+        if (!placed) continue; // override "skip" → no firmar esta página
+        placedPages.push(pageNumber);
+
+        // Autofirma aplica UN único rectángulo a todas las páginas de
+        // `signaturePages`, así que lo fijamos con la primera página firmada.
+        // En 90/270 la huella intrínseca de la rúbrica va girada, así que
+        // intercambiamos ancho/alto (coincide con cómo pdf-lib la dibuja).
+        // Limitación de Autofirma: documentos que mezclan orientación/anclaje
+        // entre páginas sólo serán exactos en las que compartan esta
+        // geometría (antes fallaba en TODAS las rotadas).
+        if (!rect) {
+          const Rn = normalizeRotate(rawAngle);
+          const swap = Rn === 90 || Rn === 270;
+          const rectW = swap ? placed.h : placed.w;
+          const rectH = swap ? placed.w : placed.h;
+          rect = {
+            lowerLeftX: placed.cx - rectW / 2,
+            lowerLeftY: placed.cy - rectH / 2,
+            upperRightX: placed.cx + rectW / 2,
+            upperRightY: placed.cy + rectH / 2
+          };
+        }
+      }
+
+      if (!rect || placedPages.length === 0) {
+        pushToast("error", t(locale, "sign.nothingConfigured"));
+        return;
+      }
+
+      const placement: PlacementOptions = {
+        // CSV de páginas firmadas (excluye las "skip"). Autofirma acepta este
+        // formato en `signaturePages` (números/"last", según docs @firma).
+        pages: placedPages.join(","),
+        rect,
         rubricImage: rendered.dataUrl
       };
 
