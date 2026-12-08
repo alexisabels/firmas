@@ -33,8 +33,6 @@ export default defineConfig({
             if (id.includes("node_modules/pdf-lib")) return "pdf-lib";
             if (id.includes("node_modules/pdfjs-dist")) return "pdfjs";
             if (id.includes("node_modules/jszip")) return "jszip";
-            if (id.includes("node_modules/react-zoom-pan-pinch"))
-              return "zoom-pan-pinch";
             return undefined;
           }
         }

@@ -40,7 +40,7 @@ import type {
   Signature,
   ToastMessage
 } from "./lib/types";
-import type { EffectiveState } from "./PdfViewer";
+import type { EffectiveState } from "./lib/placement";
 import { t } from "./lib/i18n";
 import {
   QuotaError,
@@ -63,6 +63,7 @@ import {
 import {
   normalizeRotate,
   resolvePagePlacement,
+  visualPageSize,
   signPdf,
   suggestSignedFileName,
   todayStamp,
@@ -91,6 +92,7 @@ import {
 } from "./lib/history";
 import { pagesForRule, ruleIncludesPage } from "./lib/pageRanges";
 import { clamp } from "./lib/geometry";
+import { isTextEntry, ownsPlainKeys } from "./lib/keyboard";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
@@ -1168,7 +1170,7 @@ export default function SignerApp({ locale }: Props) {
         const rawAngle = (pageProxy as unknown as { rotate?: number }).rotate ?? 0;
         const override = overrides[pageNumber] ?? null;
 
-        let anchorIntrinsic: { x: number; y: number } | null = null;
+        let anchorVisual: { x: number; y: number } | null = null;
         if (
           cfg.anchor &&
           override?.kind !== "manual" &&
@@ -1183,16 +1185,16 @@ export default function SignerApp({ locale }: Props) {
               variants,
               variants.length
             );
-            anchorIntrinsic = resolveAnchorPosition(
+            anchorVisual = resolveAnchorPosition(
               found,
               cfg.anchor.text,
               cfg.width,
               cfg.height,
               cfg.anchor.placement,
-              { width: Wi, height: Hi }
+              visualPageSize(Wi, Hi, rawAngle)
             );
           } catch {
-            anchorIntrinsic = null;
+            anchorVisual = null;
           }
         }
 
@@ -1202,7 +1204,7 @@ export default function SignerApp({ locale }: Props) {
           rotation: rawAngle,
           cfg,
           override,
-          anchorIntrinsic
+          anchorVisual
         });
         if (!placed) continue; // override "skip" → no firmar esta página
         placedPages.push(pageNumber);
@@ -1268,17 +1270,9 @@ export default function SignerApp({ locale }: Props) {
 
   // ----- Keyboard shortcuts (only when focus is not in input/textarea) -----
   useEffect(() => {
-    function isTypingTarget(el: EventTarget | null): boolean {
-      if (!(el instanceof HTMLElement)) return false;
-      const tag = el.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-      if (el.isContentEditable) return true;
-      return false;
-    }
-
     function onKey(e: KeyboardEvent) {
       if (e.isComposing) return;
-      if (isTypingTarget(e.target)) return;
+      if (isTextEntry(e.target)) return;
       if (signProgress) return;
       // Don't compete with modal/dialog handlers — they own Escape, Enter,
       // and Tab focus.
@@ -1329,6 +1323,10 @@ export default function SignerApp({ locale }: Props) {
         handleSignDownload();
         return;
       }
+
+      // Everything below is a plain-key shortcut: leave those to a focused
+      // slider / radio / select, which use the same keys natively.
+      if (!meta && ownsPlainKeys(e.target)) return;
 
       // ? : show help
       if (!meta && (e.key === "?" || (e.key === "/" && e.shiftKey))) {
@@ -1418,8 +1416,8 @@ export default function SignerApp({ locale }: Props) {
             page,
             {
               kind: "manual",
-              x: clamp(eff.x + dx, 0, activePdf.firstPageWidth),
-              y: clamp(eff.y + dy, 0, activePdf.firstPageHeight),
+              x: clamp(eff.x + dx, 0, eff.pageWidth),
+              y: clamp(eff.y + dy, 0, eff.pageHeight),
               width: eff.width,
               height: eff.height,
               rotation: eff.rotation
@@ -1431,8 +1429,16 @@ export default function SignerApp({ locale }: Props) {
         }
         onConfigChange(
           {
-            x: clamp(cfg.x + dx, 0, activePdf.firstPageWidth),
-            y: clamp(cfg.y + dy, 0, activePdf.firstPageHeight)
+            x: clamp(
+              cfg.x + dx,
+              0,
+              eff && eff.kind !== "skip" ? eff.pageWidth : activePdf.firstPageWidth
+            ),
+            y: clamp(
+              cfg.y + dy,
+              0,
+              eff && eff.kind !== "skip" ? eff.pageHeight : activePdf.firstPageHeight
+            )
           },
           { flushHistory: false }
         );

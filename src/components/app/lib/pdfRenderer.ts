@@ -1,7 +1,6 @@
 import * as pdfjs from "pdfjs-dist";
 import type {
   PDFDocumentProxy,
-  PDFPageProxy,
   RenderTask
 } from "pdfjs-dist/types/src/display/api";
 // @ts-ignore  – Vite resolves the worker URL
@@ -86,26 +85,7 @@ export function disposePdfDocument(id: string): void {
   }
   thumbCache.delete(id);
   clearAnchorCache(id);
-  // Drop any cached page renders belonging to this PDF.
-  for (const key of Array.from(pageCache.keys())) {
-    if (key.startsWith(id + ":")) {
-      const e = pageCache.get(key);
-      if (e?.bitmap) {
-        try {
-          e.bitmap.close();
-        } catch {
-          /* */
-        }
-      }
-      pageCache.delete(key);
-    }
-  }
-  // Clear in-flight prefetch tickets for this doc so the idle callback can
-  // re-detect the destroyed sentinel without thinking another job's running.
-  for (const key of Array.from(prefetchInFlight)) {
-    if (key.startsWith(id + ":")) prefetchInFlight.delete(key);
-  }
-  loadedPagesByDoc.delete(id);
+  dropPreviewsFor(id);
 }
 
 export function disposeAllPdfDocuments(): void {
@@ -235,312 +215,216 @@ export async function probePdf(id: string, data: ArrayBuffer): Promise<PdfMeta> 
   };
 }
 
-/**
- * Render a PDF page to a canvas. Returns the page so the caller can read
- * dimensions if needed. Cancels any prior render task for the same visible
- * canvas.
- *
- * Performance:
- * - LRU bitmap cache keyed by (pdfId, page, scaleBucket) — back-and-forth
- *   paging or revisiting after zoom snaps are near-instant.
- * - Off-screen render then synchronous resize+blit on the visible canvas
- *   so the browser commits one frame — no white flash between old and new.
- */
-const activeRenders = new WeakMap<HTMLCanvasElement, RenderTask>();
+// ---------------------------------------------------------------------------
+// Page rendering for the continuous-scroll viewer
+// ---------------------------------------------------------------------------
 
-interface CachedPage {
-  bitmap: ImageBitmap;
-  width: number; // bitmap pixel width (with dpr)
+export interface PageSize {
+  /** Page size in PDF points as DISPLAYED (i.e. /Rotate already applied). */
+  width: number;
   height: number;
-  cssWidth: number;
-  cssHeight: number;
-}
-const pageCache = new Map<string, CachedPage>();
-const PAGE_CACHE_MAX = 16;
-
-function scaleBucket(scale: number): number {
-  // 5% buckets: a 2-3% in-between is invisible to the eye but lets nearby
-  // zoom levels share a render.
-  return Math.round(scale * 20) / 20;
 }
 
-function touchCache(key: string, entry: CachedPage) {
-  pageCache.delete(key);
-  pageCache.set(key, entry);
-  while (pageCache.size > PAGE_CACHE_MAX) {
-    const oldestKey = pageCache.keys().next().value as string | undefined;
-    if (!oldestKey) break;
-    const old = pageCache.get(oldestKey);
-    if (old?.bitmap) {
-      try {
-        old.bitmap.close();
-      } catch {
-        /* */
-      }
-    }
-    pageCache.delete(oldestKey);
-  }
-}
-
-function blitToVisible(canvas: HTMLCanvasElement, entry: CachedPage) {
-  canvas.width = entry.width;
-  canvas.height = entry.height;
-  canvas.style.width = `${entry.cssWidth}px`;
-  canvas.style.height = `${entry.cssHeight}px`;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.drawImage(entry.bitmap, 0, 0);
-}
-
-// Per-doc set of page numbers we've ever loaded (rendered or prefetched).
-// Used to call PDFPageProxy.cleanup() on pages that fall outside the current
-// ±2 window — clears the page's font/operator-list state without dropping
-// the bitmap from our LRU cache, so revisits at the same scale stay fast
-// while long-haul navigation doesn't bloat memory.
-const loadedPagesByDoc = new Map<string, Set<number>>();
-
-const PAGE_KEEP_RADIUS = 2;
-
-function trackLoadedPage(pdfId: string | undefined, pageNumber: number) {
-  if (!pdfId) return;
-  let set = loadedPagesByDoc.get(pdfId);
-  if (!set) {
-    set = new Set();
-    loadedPagesByDoc.set(pdfId, set);
-  }
-  set.add(pageNumber);
-}
-
-function cleanupDistantPages(
+export async function getPageSize(
   doc: PDFDocumentProxy,
-  pdfId: string | undefined,
-  currentPage: number
-) {
-  if (!pdfId) return;
-  const loaded = loadedPagesByDoc.get(pdfId);
-  if (!loaded) return;
-  for (const n of Array.from(loaded)) {
-    if (Math.abs(n - currentPage) <= PAGE_KEEP_RADIUS) continue;
-    // getPage() returns synchronously from the doc-level cache once the page
-    // is loaded. We don't await — if the page is still loading, skip; we'll
-    // catch it next render. cleanup() is idempotent and only frees fonts /
-    // operator lists, not the page proxy itself.
-    doc.getPage(n).then((p) => {
-      try {
-        p.cleanup();
-      } catch {
-        /* */
-      }
-    }).catch(() => {});
-    loaded.delete(n);
+  pageNumber: number
+): Promise<PageSize> {
+  const page = await doc.getPage(pageNumber);
+  const v = page.getViewport({ scale: 1 });
+  return { width: v.width, height: v.height };
+}
+
+/**
+ * Upper bound for a whole-page backing store. Above this the viewer keeps the
+ * full page at this resolution and paints a sharp "detail" canvas covering
+ * only the visible region, so zooming to 800% never allocates a 100 MP canvas
+ * (which is slow everywhere and silently fails on iOS, capped at ~16.7 MP).
+ */
+export const MAX_BASE_PIXELS = 12_000_000;
+
+export function devicePixelRatioCapped(): number {
+  return Math.min(window.devicePixelRatio || 1, 3);
+}
+
+/** Device pixels per PDF point for the whole-page canvas at `scale`. */
+export function baseDeviceScale(size: PageSize, scale: number): number {
+  const want = scale * devicePixelRatioCapped();
+  const cap = Math.sqrt(MAX_BASE_PIXELS / Math.max(1, size.width * size.height));
+  return Math.min(want, cap);
+}
+
+// ----- Preview cache -------------------------------------------------------
+// Last whole-page bitmap of each recently seen page. When a page scrolls back
+// into view (or the zoom changes) the viewer paints this immediately —
+// stretched by CSS if the resolution no longer matches — and then swaps in a
+// sharp render. Bounded by total pixels, not by entry count, so a handful of
+// high-zoom pages can't blow the memory budget.
+interface Preview {
+  bitmap: ImageBitmap;
+  pixels: number;
+}
+const previewCache = new Map<string, Preview>();
+const PREVIEW_PIXEL_BUDGET = 40_000_000;
+let previewPixels = 0;
+
+function dropPreview(key: string) {
+  const e = previewCache.get(key);
+  if (!e) return;
+  try {
+    e.bitmap.close();
+  } catch {
+    /* */
+  }
+  previewPixels -= e.pixels;
+  previewCache.delete(key);
+}
+
+function dropPreviewsFor(pdfId: string) {
+  for (const key of Array.from(previewCache.keys())) {
+    if (key.startsWith(pdfId + ":")) dropPreview(key);
   }
 }
 
-export interface RenderResult {
-  page: PDFPageProxy;
-  /** CSS width actually applied to the visible canvas (may differ from
-   * pageWidth*scale by a sub-pixel due to rounding, or by the bucket size
-   * on a cache hit). Use this — not the requested scale — to position
-   * overlays so they stay glued to the canvas. */
-  cssWidth: number;
-  cssHeight: number;
+function storePreview(key: string, bitmap: ImageBitmap) {
+  dropPreview(key);
+  const pixels = bitmap.width * bitmap.height;
+  previewCache.set(key, { bitmap, pixels });
+  previewPixels += pixels;
+  while (previewPixels > PREVIEW_PIXEL_BUDGET && previewCache.size > 1) {
+    const oldest = previewCache.keys().next().value as string | undefined;
+    if (!oldest || oldest === key) break;
+    dropPreview(oldest);
+  }
 }
 
-export async function renderPdfPage(
+/** Paint the cached preview (if any) into `canvas`. Returns true on a hit. */
+export function paintPagePreview(
+  pdfId: string,
+  pageNumber: number,
+  canvas: HTMLCanvasElement
+): boolean {
+  const key = `${pdfId}:${pageNumber}`;
+  const hit = previewCache.get(key);
+  if (!hit) return false;
+  // Mark most-recently-used.
+  previewCache.delete(key);
+  previewCache.set(key, hit);
+  canvas.width = hit.bitmap.width;
+  canvas.height = hit.bitmap.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.drawImage(hit.bitmap, 0, 0);
+  return true;
+}
+
+export interface RenderJob {
+  /** Resolves true when the canvas was painted, false when cancelled. */
+  promise: Promise<boolean>;
+  cancel(): void;
+}
+
+export interface RenderOptions {
+  /** Device pixels per PDF point. */
+  deviceScale: number;
+  /** Region of the page to paint, in device pixels at `deviceScale`. When
+   * omitted the whole page is painted. */
+  clip?: { x: number; y: number; width: number; height: number };
+  /** When set, the finished whole-page bitmap is kept as the page preview. */
+  previewKey?: { pdfId: string; pageNumber: number };
+}
+
+/**
+ * Render a page (or a region of it) into `canvas`.
+ *
+ * The work happens on an off-screen canvas and is blitted in one synchronous
+ * step, so the visible canvas keeps its previous content until the new frame
+ * is complete — no white flash while zooming or scrolling.
+ */
+export function renderPage(
   doc: PDFDocumentProxy,
   pageNumber: number,
   canvas: HTMLCanvasElement,
-  scale: number,
-  pdfId?: string
-): Promise<RenderResult> {
-  const page = await doc.getPage(pageNumber);
-  trackLoadedPage(pdfId, pageNumber);
-  // Free font/op-list state on pages outside the keep-window. Don't touch
-  // the bitmap LRU here — those stay so back-and-forth zoom remains fast.
-  cleanupDistantPages(doc, pdfId, pageNumber);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const viewport = page.getViewport({ scale: scale * dpr });
-  const w = Math.round(viewport.width);
-  const h = Math.round(viewport.height);
-  // CSS box = the page at 100% (scale 1), INDEPENDENT of `scale`. The viewer's
-  // pan/zoom library applies the zoom via a CSS `transform: scale()` on the
-  // wrapping element; if the canvas CSS box also grew with `scale`, the two
-  // would multiply and the page would be drawn at scale² — it overflows the
-  // viewer as you zoom in. `scale` (× dpr) only drives the backing store so
-  // the bitmap stays crisp. See PdfViewer's viewTransform comment.
-  const baseViewport = page.getViewport({ scale: 1 });
-  const cssWidth = Math.round(baseViewport.width);
-  const cssHeight = Math.round(baseViewport.height);
-
-  // Fast path: serve cached bitmap if available for this scale bucket.
-  const cacheKey = pdfId
-    ? `${pdfId}:${pageNumber}:${scaleBucket(scale)}`
-    : null;
-  if (cacheKey) {
-    const hit = pageCache.get(cacheKey);
-    if (hit) {
-      // Cancel any in-flight render so we don't overwrite the cached blit.
-      const prev = activeRenders.get(canvas);
-      if (prev) {
-        try {
-          prev.cancel();
-        } catch {
-          /* */
-        }
+  opts: RenderOptions
+): RenderJob {
+  let cancelled = false;
+  let task: RenderTask | null = null;
+  const promise = (async () => {
+    const page = await doc.getPage(pageNumber);
+    if (cancelled) return false;
+    const full = page.getViewport({ scale: opts.deviceScale });
+    const clip = opts.clip;
+    const w = Math.max(1, Math.round(clip ? clip.width : full.width));
+    const h = Math.max(1, Math.round(clip ? clip.height : full.height));
+    const viewport = clip
+      ? page.getViewport({
+          scale: opts.deviceScale,
+          offsetX: -clip.x,
+          offsetY: -clip.y
+        })
+      : full;
+    const off = document.createElement("canvas");
+    off.width = w;
+    off.height = h;
+    const offCtx = off.getContext("2d", { alpha: false });
+    if (!offCtx) throw new Error("no 2d context");
+    task = page.render({ canvasContext: offCtx, viewport, canvas: off });
+    try {
+      await task.promise;
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === "RenderingCancelledException") {
+        return false;
       }
-      blitToVisible(canvas, hit);
-      // Mark MRU
-      touchCache(cacheKey, hit);
-      return {
-        page,
-        cssWidth: hit.cssWidth,
-        cssHeight: hit.cssHeight
-      };
+      throw err;
     }
-  }
-
-  // Cancel any in-flight render for the same visible canvas.
-  const prev = activeRenders.get(canvas);
-  if (prev) {
-    try {
-      prev.cancel();
-    } catch {
-      /* */
+    if (cancelled) return false;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no 2d context");
+    ctx.drawImage(off, 0, 0);
+    if (opts.previewKey && !clip) {
+      const { pdfId, pageNumber: n } = opts.previewKey;
+      createImageBitmap(off)
+        .then((bitmap) => {
+          if (destroyedDocIds.has(pdfId)) {
+            bitmap.close();
+            return;
+          }
+          storePreview(`${pdfId}:${n}`, bitmap);
+        })
+        .catch(() => {
+          /* createImageBitmap unsupported — live without the preview */
+        });
     }
-  }
-
-  // Render off-screen so the visible canvas keeps its previous content
-  // while we work.
-  const off = document.createElement("canvas");
-  off.width = w;
-  off.height = h;
-  const offCtx = off.getContext("2d");
-  if (!offCtx) throw new Error("no 2d context");
-
-  const task = page.render({ canvasContext: offCtx, viewport, canvas: off });
-  activeRenders.set(canvas, task);
-  try {
-    await task.promise;
-  } catch (err: unknown) {
-    const name = (err as { name?: string })?.name;
-    if (name === "RenderingCancelledException") {
-      // We were superseded; leave the visible canvas alone and bail out.
-      // The cssWidth/cssHeight reflect what the canvas already shows.
-      const visibleW = parseFloat(canvas.style.width || "0") || cssWidth;
-      const visibleH = parseFloat(canvas.style.height || "0") || cssHeight;
-      return { page, cssWidth: visibleW, cssHeight: visibleH };
+    return true;
+  })();
+  return {
+    promise,
+    cancel() {
+      cancelled = true;
+      try {
+        task?.cancel();
+      } catch {
+        /* */
+      }
     }
-    throw err;
-  }
-
-  // Synchronous swap: resize visible (which clears it) and immediately blit
-  // the new content. The browser commits both in a single frame — no flash.
-  canvas.width = w;
-  canvas.height = h;
-  canvas.style.width = `${cssWidth}px`;
-  canvas.style.height = `${cssHeight}px`;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no 2d context");
-  ctx.drawImage(off, 0, 0);
-
-  // Cache as ImageBitmap for fast subsequent blits.
-  if (cacheKey) {
-    try {
-      const bitmap = await createImageBitmap(off);
-      touchCache(cacheKey, {
-        bitmap,
-        width: w,
-        height: h,
-        cssWidth,
-        cssHeight
-      });
-    } catch {
-      /* createImageBitmap may fail on some platforms — skip caching */
-    }
-  }
-
-  return { page, cssWidth, cssHeight };
+  };
 }
 
 /**
- * Render adjacent pages (N-1 and N+1) to the LRU cache during browser idle
- * time so navigating with PageUp/PageDown / arrows feels instant. Skips
- * pages already cached at the same scale bucket.
+ * Release pdf.js' per-page resources (operator list, fonts) for a page that
+ * left the viewport. The page preview bitmap is kept, so scrolling back stays
+ * instant while long documents don't accumulate parsed page state.
  */
-const prefetchInFlight = new Set<string>();
-
-export function prefetchAdjacentPages(
-  doc: PDFDocumentProxy,
-  pdfId: string,
-  pageNumber: number,
-  totalPages: number,
-  scale: number
-): void {
-  const candidates = [pageNumber - 1, pageNumber + 1].filter(
-    (p) => p >= 1 && p <= totalPages
-  );
-  for (const target of candidates) {
-    const key = `${pdfId}:${target}:${scaleBucket(scale)}`;
-    if (pageCache.has(key) || prefetchInFlight.has(key)) continue;
-    prefetchInFlight.add(key);
-    const run = async () => {
-      // Doc was disposed between scheduling and the idle slot firing — bail
-      // before touching the destroyed page proxy / cache.
-      if (destroyedDocIds.has(pdfId)) {
-        prefetchInFlight.delete(key);
-        return;
-      }
+export function releasePage(doc: PDFDocumentProxy, pageNumber: number): void {
+  doc
+    .getPage(pageNumber)
+    .then((p) => {
       try {
-        const page = await doc.getPage(target);
-        if (destroyedDocIds.has(pdfId)) return;
-        trackLoadedPage(pdfId, target);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const viewport = page.getViewport({ scale: scale * dpr });
-        const w = Math.round(viewport.width);
-        const h = Math.round(viewport.height);
-        // CSS box stays at the scale-1 page size (see renderPdfPage): the zoom
-        // is the viewer library's CSS transform; `scale` only sharpens the
-        // backing store. Keeping these in lockstep with renderPdfPage avoids
-        // a size jump when a prefetched bitmap is later blitted.
-        const baseViewport = page.getViewport({ scale: 1 });
-        const off = document.createElement("canvas");
-        off.width = w;
-        off.height = h;
-        const ctx = off.getContext("2d");
-        if (!ctx) return;
-        await page.render({ canvasContext: ctx, viewport, canvas: off })
-          .promise;
-        if (destroyedDocIds.has(pdfId)) return;
-        try {
-          const bitmap = await createImageBitmap(off);
-          if (destroyedDocIds.has(pdfId)) {
-            try { bitmap.close(); } catch { /* */ }
-            return;
-          }
-          touchCache(key, {
-            bitmap,
-            width: w,
-            height: h,
-            cssWidth: Math.round(baseViewport.width),
-            cssHeight: Math.round(baseViewport.height)
-          });
-        } catch {
-          /* */
-        }
+        p.cleanup();
       } catch {
-        /* page render failed — skip silently */
-      } finally {
-        prefetchInFlight.delete(key);
+        /* a render is still running — pdf.js will clean up later */
       }
-    };
-    type IdleWindow = Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    };
-    const w = window as IdleWindow;
-    if (typeof w.requestIdleCallback === "function") {
-      w.requestIdleCallback(run, { timeout: 1500 });
-    } else {
-      setTimeout(run, 250);
-    }
-  }
+    })
+    .catch(() => {});
 }

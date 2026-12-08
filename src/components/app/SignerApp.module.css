@@ -40,6 +40,9 @@
 }
 
 .center {
+  /* base.css gives every <main> the marketing site's vertical padding;
+     inside the app shell that would eat 136px of the viewer. */
+  padding: 0;
   display: grid;
   grid-template-rows: 1fr 44px;
   min-width: 0;

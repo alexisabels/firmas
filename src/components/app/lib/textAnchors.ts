@@ -1,3 +1,4 @@
+import { Util } from "pdfjs-dist";
 import type { PDFDocumentProxy } from "pdfjs-dist/types/src/display/api";
 import type { AnchorPlacement, CustomKeyword, Locale } from "./types";
 import { getPdfDocument } from "./pdfRenderer";
@@ -5,8 +6,10 @@ import { getPdfDocument } from "./pdfRenderer";
 export type { AnchorPlacement } from "./types";
 
 /**
- * A detected text anchor on a PDF page. Coordinates are in PDF points
- * with origin at the page's bottom-left (PDF native).
+ * A detected text anchor on a PDF page. Coordinates are in PDF points in the
+ * page's VISUAL space: origin at the bottom-left corner of the page as it is
+ * displayed (after /Rotate and any CropBox offset) — the same space the
+ * editor stores signature positions in.
  */
 export interface TextAnchor {
   text: string;
@@ -177,12 +180,18 @@ async function findAnchorsInDoc(
   // operador" are caught even if they're emitted as separate text runs.
   interface Run {
     str: string;
-    x: number; // viewport x of left edge
-    y: number; // viewport y of baseline
+    x: number; // left edge, visual space
+    y: number; // baseline, visual space (y up)
     width: number;
     height: number;
   }
 
+  // Map every run through the page's display transform. Text-item matrices
+  // come in raw user space, which only matches what the user sees on pages
+  // with no /Rotate and a box starting at (0, 0); going through the viewport
+  // makes highlights and anchored signatures land correctly on rotated
+  // (e.g. landscape-by-/Rotate) pages too.
+  const viewport = page.getViewport({ scale: 1 });
   const runs: Run[] = [];
   for (const item of tc.items) {
     const ti = item as {
@@ -192,12 +201,16 @@ async function findAnchorsInDoc(
       height: number;
     };
     if (!ti.str || !ti.str.trim()) continue;
+    const m = Util.transform(viewport.transform, ti.transform) as number[];
+    // Skip text that doesn't read left-to-right on screen (vertical stamps,
+    // margin notes): a signature can't sensibly hang off it.
+    if (Math.abs(m[1]) > Math.abs(m[0]) || m[0] < 0) continue;
     runs.push({
       str: ti.str,
-      x: ti.transform[4],
-      y: ti.transform[5],
+      x: m[4],
+      y: viewport.height - m[5],
       width: ti.width,
-      height: ti.height || ti.transform[3] || 12
+      height: ti.height || Math.hypot(m[2], m[3]) || 12
     });
   }
 
@@ -256,8 +269,6 @@ async function findAnchorsInDoc(
       const matchMaxX = endCh.x + endCh.w;
       const baseY = line[0].y;
       const height = Math.max(...line.map((r) => r.height)) || 12;
-      // pdfjs-dist returns text item transforms in PDF user space (origin
-      // bottom-left, Y up), so transform[5] is already the baseline Y.
       const pdfYBottom = baseY;
       const matchedText = lineText.slice(idx, idx + fkw.length).trim();
       // Dedup by (position, matched-text) — NOT by position alone — so a

@@ -66,13 +66,25 @@ export function normalizeRotate(angle: number): 0 | 90 | 180 | 270 {
   return ((Math.round(a / 90) * 90) % 360) as 0 | 90 | 180 | 270;
 }
 
+/** Page size as displayed, given the unrotated size and the raw /Rotate. */
+export function visualPageSize(
+  intrinsicWidth: number,
+  intrinsicHeight: number,
+  rotation: number
+): { width: number; height: number } {
+  const R = normalizeRotate(rotation);
+  return R === 90 || R === 270
+    ? { width: intrinsicHeight, height: intrinsicWidth }
+    : { width: intrinsicWidth, height: intrinsicHeight };
+}
+
 /**
  * Resolve where the signature lands on ONE page, in intrinsic PDF coords.
  *
  * Priority — identical to the on-screen editor (PdfViewer's `effective`):
  *   1. override.skip   → null (don't sign this page).
  *   2. override.manual → pinned visual coords (mapped to intrinsic via /Rotate).
- *   3. anchor hit      → anchor-resolved center (pdf.js coords are intrinsic).
+ *   3. anchor hit      → anchor-resolved visual center (mapped via /Rotate).
  *   4. fallback        → cfg.x/cfg.y visual coords (mapped via /Rotate).
  *
  * Centralised so the pdf-lib stamper and the Autofirma rubric placement can't
@@ -89,8 +101,9 @@ export function resolvePagePlacement(opts: {
   rotation: number;
   cfg: Pick<PdfConfig, "x" | "y" | "width" | "height" | "rotation">;
   override?: PageOverride | null;
-  /** Anchor-resolved center, already in intrinsic coords, or null. */
-  anchorIntrinsic?: { x: number; y: number } | null;
+  /** Anchor-resolved center in VISUAL coords (as `findAnchorsOnPage` /
+   * `resolveAnchorPosition` return it), or null. */
+  anchorVisual?: { x: number; y: number } | null;
 }): IntrinsicPlacement | null {
   const Wi = opts.intrinsicWidth;
   const Hi = opts.intrinsicHeight;
@@ -124,14 +137,9 @@ export function resolvePagePlacement(opts: {
     return { cx, cy, w, h, angleVisual };
   }
 
-  if (opts.anchorIntrinsic) {
-    return {
-      cx: opts.anchorIntrinsic.x,
-      cy: opts.anchorIntrinsic.y,
-      w,
-      h,
-      angleVisual
-    };
+  if (opts.anchorVisual) {
+    const { cx, cy } = toIntrinsic(opts.anchorVisual.x, opts.anchorVisual.y);
+    return { cx, cy, w, h, angleVisual };
   }
 
   const { cx, cy } = toIntrinsic(opts.cfg.x, opts.cfg.y);
@@ -209,10 +217,10 @@ export async function signPdf(
     const Hi = page.getHeight();
     const rawAngle = page.getRotation().angle;
 
-    // Anchor lookup (intrinsic coords) when an anchor is configured and no
+    // Anchor lookup (visual coords) when an anchor is configured and no
     // manual override governs this page. A miss returns null and the helper
     // falls back to (cfg.x, cfg.y), so batch flows still sign every page.
-    let anchorIntrinsic: { x: number; y: number } | null = null;
+    let anchorVisual: { x: number; y: number } | null = null;
     if (anchor && override?.kind !== "manual") {
       try {
         // Search the anchor text PLUS its system-keyword family, so "Fdo."
@@ -225,16 +233,16 @@ export async function signPdf(
           variants,
           variants.length
         );
-        anchorIntrinsic = resolveAnchorPosition(
+        anchorVisual = resolveAnchorPosition(
           found,
           anchor.text,
           baseW,
           baseH,
           anchor.placement,
-          { width: Wi, height: Hi }
+          visualPageSize(Wi, Hi, rawAngle)
         );
       } catch {
-        anchorIntrinsic = null;
+        anchorVisual = null;
       }
     }
 
@@ -250,7 +258,7 @@ export async function signPdf(
         rotation: baseAngleVisual
       },
       override,
-      anchorIntrinsic
+      anchorVisual
     });
     if (!placed) continue;
     const { cx, cy, w, h, angleVisual } = placed;

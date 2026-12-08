@@ -3,6 +3,7 @@ import styles from "./HelpDialog.module.css";
 import { IconClose } from "./icons";
 import type { Locale } from "./lib/types";
 import { useFocusTrap } from "./lib/useFocusTrap";
+import { isMac } from "./lib/keyboard";
 
 interface Props {
   open: boolean;
@@ -33,10 +34,7 @@ export default function HelpDialog({ open, locale, onClose }: Props) {
 
   if (!open) return null;
 
-  const isMac =
-    typeof navigator !== "undefined" &&
-    /Mac/i.test(navigator.userAgent || "");
-  const cmd = isMac ? "⌘" : "Ctrl";
+  const cmd = isMac() ? "⌘" : "Ctrl";
 
   const groups: Group[] = locale === "es"
     ? [
@@ -48,13 +46,17 @@ export default function HelpDialog({ open, locale, onClose }: Props) {
             { keys: [`${cmd} 2`], label: "Ajustar al ancho" },
             { keys: [`${cmd} +`, `${cmd} =`], label: "Aumentar zoom" },
             { keys: [`${cmd} −`], label: "Reducir zoom" },
-            { keys: ["Doble click"], label: "Restablecer vista" }
+            { keys: [cmd, "+", "rueda"], label: "Zoom hacia el cursor (o pellizco)" },
+            { keys: ["Rueda"], label: "Desplazarse por el documento" },
+            { keys: ["Arrastrar"], label: "Mover la vista" },
+            { keys: ["Doble clic"], label: "Ajustar a la página" }
           ]
         },
         {
           title: "Páginas y PDFs",
           items: [
             { keys: ["Page Up", "Page Down"], label: "Página anterior / siguiente" },
+            { keys: ["Inicio", "Fin"], label: "Primera / última página" },
             { keys: ["←", "→"], label: "Anterior / siguiente (sin firma activa)" },
             { keys: ["Alt", "+", "↑↓"], label: "PDF anterior / siguiente en la lista" }
           ]
@@ -89,13 +91,17 @@ export default function HelpDialog({ open, locale, onClose }: Props) {
             { keys: [`${cmd} 2`], label: "Fit width" },
             { keys: [`${cmd} +`, `${cmd} =`], label: "Zoom in" },
             { keys: [`${cmd} −`], label: "Zoom out" },
-            { keys: ["Double-click"], label: "Reset view" }
+            { keys: [cmd, "+", "wheel"], label: "Zoom towards the cursor (or pinch)" },
+            { keys: ["Wheel"], label: "Scroll through the document" },
+            { keys: ["Drag"], label: "Pan the view" },
+            { keys: ["Double-click"], label: "Fit page" }
           ]
         },
         {
           title: "Pages and PDFs",
           items: [
             { keys: ["Page Up", "Page Down"], label: "Previous / next page" },
+            { keys: ["Home", "End"], label: "First / last page" },
             { keys: ["←", "→"], label: "Previous / next (when signature not on page)" },
             { keys: ["Alt", "+", "↑↓"], label: "Previous / next PDF in the list" }
           ]
