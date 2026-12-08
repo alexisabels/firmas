@@ -256,7 +256,15 @@
   touch-action: none;
   cursor: crosshair;
   display: block;
+  width: 600px;
   max-width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+}
+
+.drawActions {
+  display: inline-flex;
+  gap: 12px;
 }
 
 .drawFoot {

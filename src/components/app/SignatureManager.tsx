@@ -204,18 +204,18 @@ export default function SignatureManager(props: Props) {
     };
   }, [open, tab, previewInput, locale, hasAnyContent]);
 
-  const canSave = hasAnyContent && !!preview && name.trim().length > 0;
+  const canSave = hasAnyContent && !!preview;
   const isEditing = editingId !== null;
   const editingSignature = isEditing
     ? signatures.find((s) => s.id === editingId) ?? null
     : null;
 
   const handleSave = () => {
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setNameError(t(locale, "manager.nameRequired"));
-      return;
-    }
+    // The name is optional: an unnamed signature gets "Firma N".
+    const trimmedName =
+      name.trim() ||
+      editingSignature?.name ||
+      t(locale, "manager.defaultName", { n: signatures.length + 1 });
     if (!preview || !hasAnyContent) return;
     if (isEditing && editingSignature) {
       const updated: Signature = {
@@ -285,7 +285,9 @@ export default function SignatureManager(props: Props) {
             <h2 id="sig-manager-title" className={styles.title}>
               {isEditing
                 ? t(locale, "manager.editTitle")
-                : t(locale, "manager.title")}
+                : tab === "create"
+                  ? t(locale, "manager.createTitle")
+                  : t(locale, "manager.title")}
             </h2>
             <button
               type="button"
@@ -429,7 +431,12 @@ export default function SignatureManager(props: Props) {
                     type="text"
                     className={styles.nameInput}
                     placeholder={t(locale, "manager.namePlaceholder")}
+                    aria-label={t(locale, "manager.namePlaceholder")}
+                    maxLength={60}
                     value={name}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && canSave) handleSave();
+                    }}
                     onChange={(e) => {
                       setName(e.target.value);
                       if (nameError) setNameError(null);
@@ -521,6 +528,7 @@ function ImageBaseSection({
             onChange={onDataChange}
             drawHint={t(locale, "manager.drawHint")}
             clearLabel={t(locale, "manager.drawClear")}
+            undoLabel={t(locale, "manager.drawUndo")}
             initialDataUrl={initialDataUrl ?? null}
             initialAspectRatio={initialAspectRatio}
           />

@@ -5,6 +5,7 @@ interface Props {
   onChange: (dataUrl: string | null, aspectRatio: number) => void;
   drawHint: string;
   clearLabel: string;
+  undoLabel: string;
   /** Pre-paint the canvas with this image so the user can draw on top of it.
    *  Used by the edit-existing-signature flow. */
   initialDataUrl?: string | null;
@@ -15,18 +16,77 @@ const W = 600;
 const H = 200;
 const STROKE = 3;
 
+type Point = { x: number; y: number };
+
 export default function SignatureDrawCanvas({
   onChange,
   drawHint,
   clearLabel,
+  undoLabel,
   initialDataUrl,
   initialAspectRatio
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const drawingRef = useRef(false);
-  const lastRef = useRef<{ x: number; y: number } | null>(null);
-  const dirtyRef = useRef(false);
-  const [empty, setEmpty] = useState(true);
+  // The drawing is kept as vector strokes (plus the optional image being
+  // edited) and repainted from them, which is what makes "undo last stroke"
+  // possible and keeps the curves smooth.
+  const strokesRef = useRef<Point[][]>([]);
+  const currentRef = useRef<Point[] | null>(null);
+  const baseImgRef = useRef<HTMLImageElement | null>(null);
+  const pointerIdRef = useRef<number | null>(null);
+  const [strokeCount, setStrokeCount] = useState(0);
+  const [hasBase, setHasBase] = useState(false);
+
+  function context(): CanvasRenderingContext2D | null {
+    return canvasRef.current?.getContext("2d") ?? null;
+  }
+
+  function drawStroke(ctx: CanvasRenderingContext2D, pts: Point[]) {
+    if (pts.length === 0) return;
+    if (pts.length === 1) {
+      ctx.beginPath();
+      ctx.arc(pts[0].x, pts[0].y, STROKE / 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    // Quadratic curves through the midpoints: the raw pointer samples become
+    // control points, so fast strokes come out round instead of polygonal.
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2;
+      const my = (pts[i].y + pts[i + 1].y) / 2;
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+  }
+
+  function redraw() {
+    const c = canvasRef.current;
+    const ctx = context();
+    if (!c || !ctx) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.restore();
+    const img = baseImgRef.current;
+    if (img && img.width > 0 && img.height > 0) {
+      // Fit-contain with a margin so there is room to add strokes around it.
+      const margin = 12;
+      const scale = Math.min(
+        (W - margin * 2) / img.width,
+        (H - margin * 2) / img.height,
+        1
+      );
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+    for (const st of strokesRef.current) drawStroke(ctx, st);
+    if (currentRef.current) drawStroke(ctx, currentRef.current);
+  }
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -34,61 +94,53 @@ export default function SignatureDrawCanvas({
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.width = W * dpr;
     c.height = H * dpr;
-    c.style.width = `${W}px`;
-    c.style.height = `${H}px`;
     const ctx = c.getContext("2d");
     if (!ctx) return;
     ctx.scale(dpr, dpr);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#111";
+    ctx.fillStyle = "#111";
     ctx.lineWidth = STROKE;
 
-    // Pre-fill from an existing signature image (edit flow). Fit-contain
-    // inside the canvas so the user has margin to add strokes around it,
-    // and emit the ORIGINAL dataUrl back to the parent — re-cropping the
-    // canvas would slightly resize and re-encode an image that hasn't
-    // actually changed yet.
+    // Pre-fill from an existing signature image (edit flow) and emit the
+    // ORIGINAL dataUrl back to the parent — re-cropping the canvas would
+    // slightly resize and re-encode an image that hasn't changed yet.
     if (initialDataUrl) {
+      let cancelled = false;
       const img = new Image();
       img.onload = () => {
-        const iw = img.width;
-        const ih = img.height;
-        if (iw === 0 || ih === 0) return;
-        const margin = 12;
-        const maxW = W - margin * 2;
-        const maxH = H - margin * 2;
-        const scale = Math.min(maxW / iw, maxH / ih, 1);
-        const dw = iw * scale;
-        const dh = ih * scale;
-        const dx = (W - dw) / 2;
-        const dy = (H - dh) / 2;
-        ctx.drawImage(img, dx, dy, dw, dh);
-        dirtyRef.current = true;
-        setEmpty(false);
-        // Emit the original dataUrl directly so the parent preview matches
-        // exactly what the user saved before editing.
-        onChange(initialDataUrl, initialAspectRatio ?? ih / iw);
+        if (cancelled || img.width === 0 || img.height === 0) return;
+        baseImgRef.current = img;
+        setHasBase(true);
+        redraw();
+        onChange(initialDataUrl, initialAspectRatio ?? img.height / img.width);
       };
       img.src = initialDataUrl;
+      return () => {
+        cancelled = true;
+      };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function pointFromEvent(e: PointerEvent | React.PointerEvent) {
+  function pointFromEvent(e: React.PointerEvent): Point {
     const c = canvasRef.current!;
     const rect = c.getBoundingClientRect();
+    // The canvas shrinks on narrow screens; map back to drawing units.
     return {
-      x: ((e as PointerEvent).clientX - rect.left),
-      y: ((e as PointerEvent).clientY - rect.top)
+      x: ((e.clientX - rect.left) * W) / (rect.width || W),
+      y: ((e.clientY - rect.top) * H) / (rect.height || H)
     };
   }
 
   function emit() {
     const c = canvasRef.current;
     if (!c) return;
-    if (!dirtyRef.current) {
-      onChange(null, 1);
+    const untouchedBase = baseImgRef.current && strokesRef.current.length === 0;
+    if (untouchedBase && initialDataUrl) {
+      const img = baseImgRef.current!;
+      onChange(initialDataUrl, initialAspectRatio ?? img.height / img.width);
       return;
     }
     const cropped = cropTransparent(c);
@@ -100,85 +152,99 @@ export default function SignatureDrawCanvas({
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (pointerIdRef.current !== null) return;
     e.preventDefault();
     const c = canvasRef.current!;
-    c.setPointerCapture(e.pointerId);
-    const p = pointFromEvent(e);
-    drawingRef.current = true;
-    lastRef.current = p;
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, STROKE / 2, 0, Math.PI * 2);
-    ctx.fillStyle = "#111";
-    ctx.fill();
-    dirtyRef.current = true;
-    setEmpty(false);
-  }
-
-  function onPointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawingRef.current) return;
-    const c = canvasRef.current!;
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    const p = pointFromEvent(e);
-    const last = lastRef.current;
-    if (!last) return;
-    ctx.beginPath();
-    ctx.moveTo(last.x, last.y);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    lastRef.current = p;
-  }
-
-  function onPointerUp(e: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawingRef.current) return;
-    const c = canvasRef.current!;
     try {
-      c.releasePointerCapture(e.pointerId);
+      c.setPointerCapture(e.pointerId);
     } catch {
       /* */
     }
-    drawingRef.current = false;
-    lastRef.current = null;
+    pointerIdRef.current = e.pointerId;
+    currentRef.current = [pointFromEvent(e)];
+    redraw();
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
+    const cur = currentRef.current;
+    if (!cur || e.pointerId !== pointerIdRef.current) return;
+    const p = pointFromEvent(e);
+    const last = cur[cur.length - 1];
+    // Drop sub-pixel jitter; it only adds wobble.
+    if (Math.hypot(p.x - last.x, p.y - last.y) < 0.8) return;
+    cur.push(p);
+    redraw();
+  }
+
+  function onPointerUp(e: React.PointerEvent<HTMLCanvasElement>) {
+    const cur = currentRef.current;
+    if (!cur || e.pointerId !== pointerIdRef.current) return;
+    try {
+      canvasRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* */
+    }
+    pointerIdRef.current = null;
+    currentRef.current = null;
+    strokesRef.current.push(cur);
+    setStrokeCount(strokesRef.current.length);
+    redraw();
+    emit();
+  }
+
+  function undo() {
+    if (strokesRef.current.length === 0) return;
+    strokesRef.current.pop();
+    setStrokeCount(strokesRef.current.length);
+    redraw();
     emit();
   }
 
   function clear() {
-    const c = canvasRef.current;
-    if (!c) return;
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.restore();
-    dirtyRef.current = false;
-    setEmpty(true);
+    strokesRef.current = [];
+    currentRef.current = null;
+    baseImgRef.current = null;
+    setStrokeCount(0);
+    setHasBase(false);
+    redraw();
     onChange(null, 1);
   }
+
+  const empty = strokeCount === 0 && !hasBase;
 
   return (
     <div className={styles.drawWrap}>
       <canvas
         ref={canvasRef}
         className={styles.drawCanvas}
+        role="img"
+        aria-label={drawHint}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onPointerLeave={onPointerUp}
       />
       <div className={styles.drawFoot}>
         <span className={styles.drawHint}>{drawHint}</span>
-        <button
-          type="button"
-          className={styles.linkBtn}
-          onClick={clear}
-          disabled={empty}
-        >
-          {clearLabel}
-        </button>
+        <span className={styles.drawActions}>
+          <button
+            type="button"
+            className={styles.linkBtn}
+            onClick={undo}
+            disabled={strokeCount === 0}
+          >
+            {undoLabel}
+          </button>
+          <button
+            type="button"
+            className={styles.linkBtn}
+            onClick={clear}
+            disabled={empty}
+          >
+            {clearLabel}
+          </button>
+        </span>
       </div>
     </div>
   );

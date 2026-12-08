@@ -68,7 +68,7 @@ export default function ConfirmDialog({
             type="button"
             className={styles.closeBtn}
             onClick={onCancel}
-            aria-label="Cerrar"
+            aria-label={cancelLabel}
           >
             <IconClose />
           </button>

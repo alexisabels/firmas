@@ -91,7 +91,7 @@ import {
   undo
 } from "./lib/history";
 import { pagesForRule, ruleIncludesPage } from "./lib/pageRanges";
-import { clamp } from "./lib/geometry";
+import { clamp, normalizeAngle } from "./lib/geometry";
 import { isTextEntry, ownsPlainKeys } from "./lib/keyboard";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -841,9 +841,53 @@ export default function SignerApp({ locale }: Props) {
   // ----- handler so arrow-key nudges add their delta to the right origin
   // ----- (resolved-from-anchor coords, override coords, or cfg coords).
   const effectiveRef = useRef<EffectiveState | null>(null);
+  const [effective, setEffective] = useState<EffectiveState | null>(null);
   const handleEffectiveChange = useCallback((state: EffectiveState | null) => {
     effectiveRef.current = state;
+    setEffective(state);
   }, []);
+
+  // ----- Move / resize / rotate the signature on the CURRENT page, from the
+  // ----- side panel or the keyboard. Same routing as dragging in the viewer:
+  // ----- with an anchor active (or an override already on this page) the
+  // ----- change is pinned to this page only; otherwise it edits the
+  // ----- document-wide position.
+  const onPlacementChange = useCallback(
+    (
+      patch: {
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+        rotation?: number;
+      },
+      options: { historyDebounce?: boolean; flushHistory?: boolean }
+    ) => {
+      if (!activePdf) return;
+      const cfg = activePdf.config;
+      const writesToOverride =
+        !!cfg.anchor || cfg.pageOverrides?.[page] != null;
+      if (!writesToOverride) {
+        onConfigChange(patch, options);
+        return;
+      }
+      const eff = effectiveRef.current;
+      if (!eff || eff.kind === "skip") return;
+      onPageOverrideChange(
+        page,
+        {
+          kind: "manual",
+          x: patch.x ?? eff.x,
+          y: patch.y ?? eff.y,
+          width: patch.width ?? eff.width,
+          height: patch.height ?? eff.height,
+          rotation: patch.rotation ?? eff.rotation
+        },
+        options
+      );
+    },
+    [activePdf, page, onConfigChange, onPageOverrideChange]
+  );
 
   // ----- Stable list-handlers (used by memoized PdfItem) -----
   const handleSelectPdf = useCallback((id: string) => {
@@ -1392,85 +1436,32 @@ export default function SignerApp({ locale }: Props) {
         e.key === "ArrowUp" ||
         e.key === "ArrowDown"
       ) {
+        const eff = effectiveRef.current;
+        // Nothing to nudge on a page that isn't signed.
+        if (!onCurrentPage || !eff || eff.kind === "skip") return;
         e.preventDefault();
         const step = e.shiftKey ? 10 : 1;
-        let dx = 0;
-        let dy = 0;
-        if (e.key === "ArrowLeft") dx = -step;
-        if (e.key === "ArrowRight") dx = step;
-        if (e.key === "ArrowUp") dy = step;
-        if (e.key === "ArrowDown") dy = -step;
-        // Where to apply the nudge depends on what's currently driving the
-        // signature on this page: if an anchor is active or there's already
-        // a per-page override, write to the override so the global rule
-        // keeps applying on the OTHER pages. Otherwise write to cfg.x/y.
-        const eff = effectiveRef.current;
-        const writesToOverride =
-          !!cfg.anchor || cfg.pageOverrides?.[page] != null;
-        if (writesToOverride) {
-          if (!eff || eff.kind === "skip" || eff.kind === "notFound") {
-            // Nothing visible to nudge on this page — ignore.
-            return;
-          }
-          onPageOverrideChange(
-            page,
-            {
-              kind: "manual",
-              x: clamp(eff.x + dx, 0, eff.pageWidth),
-              y: clamp(eff.y + dy, 0, eff.pageHeight),
-              width: eff.width,
-              height: eff.height,
-              rotation: eff.rotation
-            },
-            { historyDebounce: false }
-          );
-          flushHistory(activePdf.id);
-          return;
-        }
-        onConfigChange(
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowDown" ? -step : e.key === "ArrowUp" ? step : 0;
+        // Holding the key coalesces into one undo step.
+        onPlacementChange(
           {
-            x: clamp(
-              cfg.x + dx,
-              0,
-              eff && eff.kind !== "skip" ? eff.pageWidth : activePdf.firstPageWidth
-            ),
-            y: clamp(
-              cfg.y + dy,
-              0,
-              eff && eff.kind !== "skip" ? eff.pageHeight : activePdf.firstPageHeight
-            )
+            x: clamp(eff.x + dx, 0, eff.pageWidth),
+            y: clamp(eff.y + dy, 0, eff.pageHeight)
           },
-          { flushHistory: false }
+          { historyDebounce: true }
         );
-        flushHistory(activePdf.id);
         return;
       }
 
       if (e.key.toLowerCase() === "r") {
         // Don't steal Ctrl/Cmd+R — the user hits it to reload the page.
         if (meta) return;
-        e.preventDefault();
-        const delta = e.shiftKey ? -90 : 90;
         const eff = effectiveRef.current;
-        const writesToOverride =
-          !!cfg.anchor || cfg.pageOverrides?.[page] != null;
-        if (writesToOverride && eff && eff.kind !== "skip" && eff.kind !== "notFound") {
-          onPageOverrideChange(
-            page,
-            {
-              kind: "manual",
-              x: eff.x,
-              y: eff.y,
-              width: eff.width,
-              height: eff.height,
-              rotation: eff.rotation + delta
-            },
-            { flushHistory: true }
-          );
-          return;
-        }
-        onConfigChange(
-          { rotation: cfg.rotation + delta },
+        if (!onCurrentPage || !eff || eff.kind === "skip") return;
+        e.preventDefault();
+        onPlacementChange(
+          { rotation: normalizeAngle(eff.rotation + (e.shiftKey ? -90 : 90)) },
           { flushHistory: true }
         );
         return;
@@ -1494,7 +1485,7 @@ export default function SignerApp({ locale }: Props) {
     helpOpen,
     managerOpen,
     onConfigChange,
-    onPageOverrideChange,
+    onPlacementChange,
     page,
     signProgress,
     state.pdfs,
@@ -1689,16 +1680,16 @@ export default function SignerApp({ locale }: Props) {
               registerEncrypted={handleRegisterEncrypted}
             />
           </div>
-          <div className={styles.paginationBar}>
-            {activePdf && activePdf.pageCount > 0 && !activePdf.encrypted && (
+          {activePdf && activePdf.pageCount > 0 && !activePdf.encrypted && (
+            <div className={styles.paginationBar}>
               <Pagination
                 locale={locale}
                 page={page}
                 totalPages={activePdf.pageCount}
                 onChange={setPage}
               />
-            )}
-          </div>
+            </div>
+          )}
         </main>
         <aside className={styles.right}>
           <SignaturePanel
@@ -1708,6 +1699,12 @@ export default function SignerApp({ locale }: Props) {
               activePdf && activePdf.config.signatureId
                 ? state.signatures.find((s) => s.id === activePdf.config.signatureId) ?? null
                 : activeSignature
+            }
+            page={page}
+            effective={effective}
+            onPlacementChange={onPlacementChange}
+            onResetPage={() =>
+              onPageOverrideChange(page, null, { flushHistory: true })
             }
             customKeywords={customKeywords}
             onCustomKeywordsChange={handleCustomKeywordsChange}

@@ -477,3 +477,17 @@
   background: var(--accent);
   color: var(--bg);
 }
+
+/* Shown when the position fields are editing a single page's override. */
+.pageScope {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  border-radius: var(--radius-sm);
+}

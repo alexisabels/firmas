@@ -332,6 +332,15 @@ const PdfItem = memo(
           if (pdf.encrypted) return;
           onSelect(pdf.id);
         }}
+        tabIndex={pdf.encrypted ? undefined : 0}
+        aria-current={isActive ? "true" : undefined}
+        onKeyDown={(e) => {
+          if (pdf.encrypted || e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onSelect(pdf.id);
+          }
+        }}
         draggable
         onDragStart={(e) => onDragStart(pdf.id, e)}
         onDragEnd={onDragEnd}

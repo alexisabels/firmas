@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import styles from "./SignaturePanel.module.css";
 import RangeInput from "./RangeInput";
 import type {
@@ -11,11 +11,22 @@ import type {
 } from "./lib/types";
 import { t } from "./lib/i18n";
 import { pagesForRule } from "./lib/pageRanges";
+import type { EffectiveState } from "./lib/placement";
 
 interface Props {
   locale: Locale;
   pdf: PdfDocEntry | null;
   signature: Signature | null;
+  /** Page shown in the viewer and the signature's effective state on it
+   * (null when that page isn't signed). The position fields show and edit
+   * THIS — what the user sees — rather than the hidden fallback coords. */
+  page: number;
+  effective: EffectiveState | null;
+  onPlacementChange: (
+    patch: { x?: number; y?: number; width?: number; height?: number; rotation?: number },
+    options: { historyDebounce?: boolean; flushHistory?: boolean }
+  ) => void;
+  onResetPage: () => void;
   customKeywords: CustomKeyword[];
   onCustomKeywordsChange: (next: CustomKeyword[]) => void;
   onConfigChange: (
@@ -30,6 +41,10 @@ export default function SignaturePanel({
   locale,
   pdf,
   signature,
+  page,
+  effective,
+  onPlacementChange,
+  onResetPage,
   customKeywords,
   onCustomKeywordsChange,
   onConfigChange,
@@ -37,6 +52,20 @@ export default function SignaturePanel({
   onOpenManager
 }: Props) {
   const cfg = pdf?.config ?? null;
+  const placed = effective && effective.kind !== "skip" ? effective : null;
+  // Values on screen: the signature as it sits on the current page, or the
+  // document-wide defaults when this page isn't signed.
+  const pos = cfg
+    ? {
+        x: placed?.x ?? cfg.x,
+        y: placed?.y ?? cfg.y,
+        width: placed?.width ?? cfg.width,
+        rotation: placed?.rotation ?? cfg.rotation,
+        pageWidth: placed?.pageWidth ?? pdf?.firstPageWidth ?? 595,
+        pageHeight: placed?.pageHeight ?? pdf?.firstPageHeight ?? 842
+      }
+    : null;
+  const commit = () => onConfigChange({}, { flushHistory: true });
   const overrideCount = useMemo(() => {
     if (!cfg) return 0;
     return Object.keys(cfg.pageOverrides ?? {}).length;
@@ -88,49 +117,53 @@ export default function SignaturePanel({
 
       <Block>
         <h3 className={styles.blockTitle}>{t(locale, "panel.position")}</h3>
-        {!pdf || !cfg ? (
+        {!pdf || !cfg || !pos ? (
           <p className={styles.placeholder}>—</p>
         ) : (
           <>
+            {placed?.kind === "manual" && (
+              <p className={styles.pageScope}>
+                <span>{t(locale, "panel.pageScope", { n: page })}</span>
+                <button type="button" className={styles.linkBtn} onClick={onResetPage}>
+                  {t(locale, "viewer.statusReset")}
+                </button>
+              </p>
+            )}
             <Field
               label={t(locale, "panel.x")}
               suffix="pt"
               min={0}
-              max={pdf.firstPageWidth}
+              max={Math.round(pos.pageWidth)}
               step={1}
-              value={cfg.x}
-              onChange={(v) =>
-                onConfigChange({ x: v }, { historyDebounce: true })
-              }
-              onCommit={() => onConfigChange({}, { flushHistory: true })}
+              value={pos.x}
+              onChange={(v) => onPlacementChange({ x: v }, { historyDebounce: true })}
+              onCommit={commit}
             />
             <Field
               label={t(locale, "panel.y")}
               suffix="pt"
               min={0}
-              max={pdf.firstPageHeight}
+              max={Math.round(pos.pageHeight)}
               step={1}
-              value={cfg.y}
-              onChange={(v) =>
-                onConfigChange({ y: v }, { historyDebounce: true })
-              }
-              onCommit={() => onConfigChange({}, { flushHistory: true })}
+              value={pos.y}
+              onChange={(v) => onPlacementChange({ y: v }, { historyDebounce: true })}
+              onCommit={commit}
             />
             <Field
               label={t(locale, "panel.width")}
               suffix="pt"
               min={20}
-              max={pdf.firstPageWidth}
+              max={Math.round(pos.pageWidth)}
               step={1}
-              value={cfg.width}
+              value={pos.width}
               onChange={(v) => {
                 const ar = signature?.preview.aspectRatio ?? cfg.height / cfg.width;
-                onConfigChange(
+                onPlacementChange(
                   { width: v, height: v * ar },
                   { historyDebounce: true }
                 );
               }}
-              onCommit={() => onConfigChange({}, { flushHistory: true })}
+              onCommit={commit}
             />
             <Field
               label={t(locale, "panel.rotation")}
@@ -138,11 +171,11 @@ export default function SignaturePanel({
               min={-180}
               max={180}
               step={1}
-              value={cfg.rotation}
+              value={pos.rotation}
               onChange={(v) =>
-                onConfigChange({ rotation: v }, { historyDebounce: true })
+                onPlacementChange({ rotation: v }, { historyDebounce: true })
               }
-              onCommit={() => onConfigChange({}, { flushHistory: true })}
+              onCommit={commit}
             />
             <Field
               label={t(locale, "panel.opacity")}
@@ -306,35 +339,60 @@ function Field({
   onChange,
   onCommit
 }: FieldProps) {
+  const id = useId();
   const display = valueFormatter ? valueFormatter(value) : Math.round(value).toString();
+  // While the number box has focus the user's raw text is kept as typed, so
+  // "150" can be entered digit by digit without "1" being clamped to the
+  // minimum first. Valid in-range values apply live; the rest on blur.
+  const [draft, setDraft] = useState<string | null>(null);
+  const clampValue = (v: number) => Math.max(min, Math.min(max, v));
   return (
     <div className={styles.field}>
-      <label className={styles.fieldLabel}>{label}</label>
+      <label className={styles.fieldLabel} htmlFor={id}>
+        {label}
+      </label>
       <input
         type="range"
         className={styles.range}
+        aria-label={label}
         min={min}
         max={max}
         step={step}
-        value={value}
+        value={clampValue(value)}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        onMouseUp={onCommit}
-        onTouchEnd={onCommit}
+        onPointerUp={onCommit}
         onKeyUp={onCommit}
+        onBlur={onCommit}
       />
       <span className={styles.fieldValue}>
         <input
+          id={id}
           type="number"
           className={styles.numInput}
           min={min}
           max={max}
           step={step}
-          value={display}
-          onChange={(e) => {
-            const v = parseFloat(e.target.value);
-            if (!isNaN(v)) onChange(Math.max(min, Math.min(max, v)));
+          value={draft ?? display}
+          onFocus={(e) => {
+            setDraft(display);
+            e.target.select();
           }}
-          onBlur={onCommit}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const v = parseFloat(e.target.value);
+            if (!isNaN(v) && v >= min && v <= max) onChange(v);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          onBlur={() => {
+            if (draft !== null) {
+              const v = parseFloat(draft);
+              if (!isNaN(v) && clampValue(v) !== v) onChange(clampValue(v));
+            }
+            setDraft(null);
+            onCommit();
+          }}
         />
         {suffix && <span className={styles.suffix}>{suffix}</span>}
       </span>

@@ -28,6 +28,18 @@ export function useFocusTrap(
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
         .filter((el) => !el.hasAttribute("disabled") && el.tabIndex !== -1);
 
+    // Move focus into the dialog so keyboard and screen-reader users start
+    // inside it (unless something in it already grabbed focus, e.g. an
+    // autoFocus field). The container itself is the fallback target.
+    if (!container.contains(document.activeElement)) {
+      const first = focusables()[0];
+      if (first) first.focus({ preventScroll: true });
+      else {
+        if (!container.hasAttribute("tabindex")) container.tabIndex = -1;
+        container.focus({ preventScroll: true });
+      }
+    }
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Tab") return;
       const node = containerRef.current;

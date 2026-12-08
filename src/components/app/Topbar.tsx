@@ -1,6 +1,7 @@
 import styles from "./Topbar.module.css";
 import type { Locale, Signature } from "./lib/types";
 import { t } from "./lib/i18n";
+import { isMac } from "./lib/keyboard";
 import {
   IconPanelLeft,
   IconPanelRight,
@@ -68,10 +69,7 @@ export default function Topbar({
   onOpenHelp
 }: Props) {
   const homeHref = locale === "es" ? "/es/" : "/en/";
-  const isMac =
-    typeof navigator !== "undefined" &&
-    /Mac/i.test(navigator.userAgent || "");
-  const cmd = isMac ? "⌘" : "Ctrl";
+  const cmd = isMac() ? "⌘" : "Ctrl+";
 
   return (
     <header className={styles.bar}>
@@ -178,7 +176,6 @@ export default function Topbar({
           disabled={!canApplyAll}
           onClick={onApplyAll}
           data-tooltip={!canApplyAll && applyAllReason ? applyAllReason : undefined}
-          aria-label={!canApplyAll ? applyAllReason : undefined}
         >
           {t(locale, "topbar.applyAll")}
         </button>
@@ -192,8 +189,7 @@ export default function Topbar({
           disabled={!canSign}
           onClick={onSignDownload}
           data-tooltip={!canSign && signReason ? signReason : undefined}
-          aria-label={!canSign ? signReason : undefined}
-          title={t(locale, "topbar.signVisualTooltip")}
+          title={canSign ? t(locale, "topbar.signVisualTooltip") : undefined}
         >
           <span>{t(locale, "topbar.signVisual")}</span>
           {signableCount > 0 && (
@@ -212,12 +208,8 @@ export default function Topbar({
           data-tooltip={
             !canAutofirma && autofirmaReason ? autofirmaReason : undefined
           }
-          aria-label={
-            !canAutofirma
-              ? autofirmaReason
-              : `${t(locale, "topbar.autofirmaPrefix")} Autofirma`
-          }
-          title={t(locale, "topbar.autofirmaTooltip")}
+          aria-label={`${t(locale, "topbar.autofirmaPrefix")} Autofirma`}
+          title={canAutofirma ? t(locale, "topbar.autofirmaTooltip") : undefined}
         >
           <span>{t(locale, "topbar.autofirmaPrefix")}</span>
           <img
