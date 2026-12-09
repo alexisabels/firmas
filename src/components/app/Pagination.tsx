@@ -19,7 +19,7 @@ export default function Pagination({
   onChange,
   signablePages
 }: Props) {
-  const [draft, setDraft] = useState<string>("");
+  const [draft, setDraft] = useState<string | null>(null);
 
   const showInput = totalPages > 1;
   const outOfRule =
@@ -43,7 +43,7 @@ export default function Pagination({
               inputMode="numeric"
               className={styles.pageInput}
               aria-label={t(locale, "pagination.goTo")}
-              value={draft || String(page)}
+              value={draft ?? String(page)}
               onChange={(e) => {
                 const v = e.target.value.replace(/\D/g, "");
                 setDraft(v);
@@ -57,7 +57,7 @@ export default function Pagination({
                   const n = parseInt(draft, 10);
                   if (!isNaN(n)) onChange(Math.max(1, Math.min(totalPages, n)));
                 }
-                setDraft("");
+                setDraft(null);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {

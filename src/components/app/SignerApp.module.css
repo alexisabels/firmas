@@ -189,3 +189,52 @@
   color: var(--text-soft);
   margin: 0;
 }
+
+.drawerBackdrop {
+  display: none;
+}
+
+/* ---------- Narrow screens: panels become slide-over drawers ---------- */
+@media (max-width: 1023px) {
+  .shell {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  .body,
+  .bodyLeftCollapsed,
+  .bodyRightCollapsed,
+  .bodyLeftCollapsed.bodyRightCollapsed {
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .left,
+  .right {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 45;
+    width: min(340px, 88vw);
+    box-shadow: 0 0 0 1px var(--border), 0 12px 40px rgba(0, 0, 0, 0.18);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .left {
+    left: 0;
+  }
+
+  .right {
+    right: 0;
+  }
+
+  .drawerBackdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 44;
+    background: rgba(17, 17, 17, 0.28);
+  }
+}

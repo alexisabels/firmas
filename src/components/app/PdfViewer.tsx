@@ -66,6 +66,8 @@ interface Props {
   onEffectiveChange?: (state: EffectiveState | null) => void;
   onAnchorPlaced?: (keyword: string, placement: AnchorPlacement) => void;
   registerEncrypted?: (id: string) => void;
+  /** Opens the signature manager; offered when no signature is active. */
+  onNeedSignature?: () => void;
 }
 
 type ZoomMode =
@@ -140,7 +142,8 @@ function DocumentViewer(props: Props & { pdf: PdfDocEntry }) {
     onPageOverrideChange,
     onEffectiveChange,
     onAnchorPlaced,
-    registerEncrypted
+    registerEncrypted,
+    onNeedSignature
   } = props;
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +156,12 @@ function DocumentViewer(props: Props & { pdf: PdfDocEntry }) {
       height: pdf.firstPageHeight
     }))
   );
-  const [zoom, setZoom] = useState<ZoomMode>({ kind: "fit-page", page });
+  // Phones: a whole page would be unreadably small, so start at page width.
+  const [zoom, setZoom] = useState<ZoomMode>(() =>
+    typeof window !== "undefined" && window.innerWidth < 640
+      ? { kind: "fit-width" }
+      : { kind: "fit-page", page }
+  );
   const [range, setRange] = useState({ start: 0, end: 0 });
   const [settleTick, setSettleTick] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -918,6 +926,15 @@ function DocumentViewer(props: Props & { pdf: PdfDocEntry }) {
           {t(locale, "viewer.corruptPage")}
         </div>
       ) : null}
+
+      {!signature && onNeedSignature && !loadError && (
+        <div className={styles.needSignature} role="status">
+          <span>{t(locale, "viewer.needSignature")}</span>
+          <button type="button" onClick={onNeedSignature}>
+            {t(locale, "viewer.needSignatureCta")}
+          </button>
+        </div>
+      )}
 
       {visibleNotices.length > 0 && (
         <div className={styles.notices}>

@@ -126,6 +126,7 @@ export default function Topbar({
         {signatures.length > 0 ? (
           <>
             <select
+              data-row2
               className={styles.select}
               aria-label={t(locale, "topbar.activeSignature")}
               value={activeSignatureId ?? ""}
@@ -150,6 +151,7 @@ export default function Topbar({
             </select>
             <button
               type="button"
+              data-row2
               className={styles.btnGhost}
               onClick={onOpenManager}
             >
@@ -159,13 +161,14 @@ export default function Topbar({
         ) : (
           <button
             type="button"
+            data-row2
             className={styles.btnGhost}
             onClick={onCreateNew}
           >
             {t(locale, "manager.createFirst")}
           </button>
         )}
-        <span className={styles.sep} aria-hidden="true" />
+        <span className={styles.sep} data-break aria-hidden="true" />
         <button
           type="button"
           className={
@@ -173,6 +176,8 @@ export default function Topbar({
               ? `${styles.btnGhost} ${styles.withTooltip}`
               : styles.btnGhost
           }
+          data-row2
+          data-optional
           disabled={!canApplyAll}
           onClick={onApplyAll}
           data-tooltip={!canApplyAll && applyAllReason ? applyAllReason : undefined}
@@ -186,6 +191,7 @@ export default function Topbar({
               ? `${styles.btnGhost} ${styles.withTooltip}`
               : styles.btnGhost
           }
+          data-row2
           disabled={!canSign}
           onClick={onSignDownload}
           data-tooltip={!canSign && signReason ? signReason : undefined}
@@ -203,6 +209,7 @@ export default function Topbar({
               ? `${styles.btnAutofirma} ${styles.withTooltip}`
               : styles.btnAutofirma
           }
+          data-row2
           disabled={!canAutofirma}
           onClick={onAutofirmaSign}
           data-tooltip={

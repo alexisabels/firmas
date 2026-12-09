@@ -411,7 +411,9 @@ export default function SignerApp({ locale }: Props) {
   // PIN, etc.) — sólo mostramos un estado "esperando".
   const [autofirmaStage, setAutofirmaStage] = useState<"signing" | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [viewportTooSmall, setViewportTooSmall] = useState(false);
+  // Narrow screens (tablet / phone): the side panels become slide-over
+  // drawers instead of columns.
+  const [compact, setCompact] = useState(false);
   const [globalDragOver, setGlobalDragOver] = useState(false);
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
@@ -519,24 +521,33 @@ export default function SignerApp({ locale }: Props) {
   // the user is intent on signing, so the default placement should be
   // enough to put the PDF in the sign batch without an extra "drag the
   // signature once" step.
+  // Documents loaded BEFORE any signature existed have none assigned; they
+  // pick up the active one too, so "load 30 PDFs, then create the signature"
+  // leaves all 30 ready instead of only the one on screen.
   useEffect(() => {
-    if (!activePdf || !state.activeSignatureId) return;
-    if (activePdf.config.signatureId === state.activeSignatureId) return;
-    const newSig = state.signatures.find(
-      (s) => s.id === state.activeSignatureId
-    );
+    const sigId = state.activeSignatureId;
+    if (!sigId) return;
+    const newSig = state.signatures.find((s) => s.id === sigId);
     if (!newSig) return;
-    const newHeight = activePdf.config.width * newSig.preview.aspectRatio;
-    dispatch({
-      type: "patchConfig",
-      pdfId: activePdf.id,
-      patch: {
-        signatureId: state.activeSignatureId,
-        height: newHeight
-      },
-      markConfigured: true
-    });
-  }, [state.activeSignatureId, activePdf?.id, state.signatures]); // eslint-disable-line react-hooks/exhaustive-deps
+    for (const p of state.pdfs) {
+      if (p.encrypted) continue;
+      const isActive = p.id === activePdf?.id;
+      const known =
+        p.config.signatureId != null &&
+        state.signatures.some((s) => s.id === p.config.signatureId);
+      if (p.config.signatureId === sigId) continue;
+      if (!isActive && known) continue;
+      dispatch({
+        type: "patchConfig",
+        pdfId: p.id,
+        patch: {
+          signatureId: sigId,
+          height: p.config.width * newSig.preview.aspectRatio
+        },
+        markConfigured: true
+      });
+    }
+  }, [state.activeSignatureId, activePdf?.id, state.signatures, state.pdfs.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // When the active PDF changes, open it on the first page that will
   // actually be signed under its current rule, so the user sees the
@@ -566,15 +577,34 @@ export default function SignerApp({ locale }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePdf?.id, ruleKind, ruleExpr, activePdf?.pageCount]);
 
-  // ----- Viewport size guard -----
+  // ----- Compact layout -----
+  const pdfCountRef = useRef(0);
+  pdfCountRef.current = state.pdfs.length;
   useLayoutEffect(() => {
-    function check() {
-      setViewportTooSmall(window.innerWidth < 1024);
+    const mq = window.matchMedia("(max-width: 1023px)");
+    function apply() {
+      setCompact(mq.matches);
+      if (mq.matches) {
+        // Drawers start closed, except the list when there is nothing
+        // loaded yet (that is where the first steps live).
+        setLeftCollapsed(pdfCountRef.current > 0);
+        setRightCollapsed(true);
+      } else {
+        setLeftCollapsed(false);
+        setRightCollapsed(false);
+      }
     }
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
   }, []);
+  // Once a document is loaded on a narrow screen, get the list out of the way.
+  const hadPdfsRef = useRef(false);
+  useEffect(() => {
+    const has = state.pdfs.length > 0;
+    if (compact && has !== hadPdfsRef.current) setLeftCollapsed(has);
+    hadPdfsRef.current = has;
+  }, [compact, state.pdfs.length]);
 
   // Cuando lanzamos el protocolo `afirma://` el navegador reporta el
   // cambio de location como "navegación saliente", lo que dispara el
@@ -892,6 +922,7 @@ export default function SignerApp({ locale }: Props) {
   // ----- Stable list-handlers (used by memoized PdfItem) -----
   const handleSelectPdf = useCallback((id: string) => {
     dispatch({ type: "selectPdf", id });
+    if (window.matchMedia("(max-width: 1023px)").matches) setLeftCollapsed(true);
   }, []);
   const handleReorderPdf = useCallback((fromId: string, toId: string) => {
     dispatch({ type: "reorderPdf", fromId, toId });
@@ -1101,8 +1132,16 @@ export default function SignerApp({ locale }: Props) {
         });
         const JSZip = await loadJSZip();
         const zip = new JSZip();
+        // Two documents can share a file name (different folders); keep both.
+        const used = new Set<string>();
         for (const file of ok) {
-          zip.file(suggestSignedFileName(file.name), file.bytes);
+          const wanted = suggestSignedFileName(file.name);
+          let name = wanted;
+          for (let n = 2; used.has(name.toLowerCase()); n++) {
+            name = wanted.replace(/(\.pdf)$/i, ` (${n})$1`);
+          }
+          used.add(name.toLowerCase());
+          zip.file(name, file.bytes);
         }
         const blob = await zip.generateAsync({ type: "blob" });
         downloadBlob(blob, `firmados-${todayStamp()}.zip`);
@@ -1587,17 +1626,6 @@ export default function SignerApp({ locale }: Props) {
     }
   }
 
-  if (viewportTooSmall) {
-    return (
-      <div className={styles.tooSmall}>
-        <p>{t(locale, "viewer.tooSmall")}</p>
-        <p>
-          <a href={locale === "es" ? "/es/" : "/en/"}>{t(locale, "topbar.backToSite")}</a>
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className={styles.shell}>
       <Topbar
@@ -1613,8 +1641,14 @@ export default function SignerApp({ locale }: Props) {
         rightCollapsed={rightCollapsed}
         canUndo={canUndoNow}
         canRedo={canRedoNow}
-        onToggleLeft={() => setLeftCollapsed((v) => !v)}
-        onToggleRight={() => setRightCollapsed((v) => !v)}
+        onToggleLeft={() => {
+          setLeftCollapsed((v) => !v);
+          if (compact) setRightCollapsed(true);
+        }}
+        onToggleRight={() => {
+          setRightCollapsed((v) => !v);
+          if (compact) setLeftCollapsed(true);
+        }}
         onUndo={handleUndo}
         onRedo={handleRedo}
         onOpenHelp={() => setHelpOpen(true)}
@@ -1643,6 +1677,15 @@ export default function SignerApp({ locale }: Props) {
           .filter(Boolean)
           .join(" ")}
       >
+        {compact && (!leftCollapsed || !rightCollapsed) && (
+          <div
+            className={styles.drawerBackdrop}
+            onClick={() => {
+              setLeftCollapsed(true);
+              setRightCollapsed(true);
+            }}
+          />
+        )}
         <aside className={styles.left}>
           <PdfList
             locale={locale}
@@ -1678,6 +1721,12 @@ export default function SignerApp({ locale }: Props) {
               onPageOverrideChange={onPageOverrideChange}
               onEffectiveChange={handleEffectiveChange}
               registerEncrypted={handleRegisterEncrypted}
+              onNeedSignature={() => {
+                setManagerInitialTab(
+                  state.signatures.length > 0 ? "saved" : "create"
+                );
+                setManagerOpen(true);
+              }}
             />
           </div>
           {activePdf && activePdf.pageCount > 0 && !activePdf.encrypted && (

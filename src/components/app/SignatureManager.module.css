@@ -263,12 +263,15 @@
 }
 
 .drawActions {
+  white-space: nowrap;
   display: inline-flex;
   gap: 12px;
 }
 
 .drawFoot {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
@@ -276,7 +279,7 @@
 }
 
 .drawHint {
-  flex: 1;
+  flex: 1 1 200px;
 }
 
 .uploadWrap {
@@ -361,6 +364,7 @@
 }
 
 .primaryBtn {
+  white-space: nowrap;
   font: inherit;
   font-size: 14px;
   padding: 6px 14px;

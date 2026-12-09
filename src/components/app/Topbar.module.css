@@ -293,3 +293,51 @@
   background: var(--border);
   margin: 0 6px;
 }
+
+/* ---------- Narrow screens: actions drop to a second row ---------- */
+@media (max-width: 1023px) {
+  .bar {
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .controls {
+    display: contents;
+  }
+
+  .sep[data-break] {
+    order: 2;
+    flex-basis: 100%;
+    width: 100%;
+    height: 0;
+    margin: 0;
+    background: none;
+  }
+
+  .controls > [data-row2] {
+    order: 3;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 36px;
+  }
+
+  .select {
+    min-width: 0;
+    max-width: none;
+    flex-basis: 140px;
+  }
+
+  .iconToggle {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 599px) {
+  .controls > [data-optional] {
+    display: none;
+  }
+}

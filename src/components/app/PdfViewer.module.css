@@ -596,3 +596,47 @@
   white-space: nowrap;
   z-index: 4;
 }
+
+/* Call to action shown over the document while no signature is active. */
+.needSignature {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 14px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.needSignature button {
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  color: var(--bg);
+  background: var(--text);
+  border: 1px solid var(--text);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.needSignature button:hover {
+  opacity: 0.88;
+}
+
+@media (pointer: coarse) {
+  .handleResize::before,
+  .handleRotate::before {
+    inset: -14px;
+  }
+}
